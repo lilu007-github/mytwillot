@@ -68,3 +68,33 @@ ad-hoc analytical questions, so agents aren't limited to the preset tools.
    index; writes SHALL be rejected; results SHALL be row-capped.
 4. Without Node's built-in SQLite, search SHALL fall back to scanning and SQL
    SHALL explain the Node version requirement.
+
+### 5. Reviewed write-back (proposals)
+
+**User Story:** As a user, I want an agent's organizing suggestions applied
+without retyping them, but never without my say.
+
+1. Agents SHALL only queue proposals (`twillot propose`, MCP
+   `propose_changes`) as files in the mirror folder; the CLI SHALL NOT modify
+   extension data.
+2. Proposals SHALL be validated against the mirror (known tweets, folder moves
+   only on bookmarks, name limits) and rejected with a list of problems.
+3. The extension SHALL show each change against current data (from → to,
+   tags +/−, reason; flag gone / already-applied items), apply only the ticked
+   ones, create only the folders and tags those need, then delete the proposal
+   and re-mirror.
+
+### 6. Periodic digest
+
+**User Story:** As a user tracking trends, I want a weekly written digest of
+what I saved, delivered into my notes without asking each time.
+
+1. `twillot report` SHALL summarize a window (default 7 days, bookmarks +
+   likes): items, top terms/hashtags/authors/folders, and terms rising against
+   earlier windows of the same length — no AI.
+2. `twillot digest` SHALL send only that report to `claude -p` (no tools, no
+   MCP servers) and fall back to the plain report when Claude is missing or
+   fails; `--out` SHALL save a dated Markdown file.
+3. `twillot digest --schedule` SHALL install a weekly job (launchd on macOS,
+   a printed crontab line elsewhere); `--unschedule` SHALL remove it.
+

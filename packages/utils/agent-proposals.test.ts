@@ -1,0 +1,246 @@
+import { describe, it, expect } from 'vitest'
+
+import {
+  buildProposal,
+  newProposalId,
+  parseProposal,
+  planProposal,
+  proposalPath,
+  ProposalError,
+  requiredForSelection,
+  type PlanRecord,
+} from './agent-proposals'
+
+const NOW = new Date('2026-12-09T10:15:00.123Z')
+
+const ctx = (bookmarked: Record<string, boolean>) => ({
+  ownerId: 'me',
+  folders: [
+    { name: 'AI', parent: null },
+    { name: 'Rust', parent: null },
+  ],
+  tweets: new Map(
+    Object.entries(bookmarked).map(([id, b]) => [id, { bookmarked: b }]),
+  ),
+  now: NOW,
+  rand: 0.5,
+})
+
+function problems(fn: () => unknown): string[] {
+  try {
+    fn()
+  } catch (err) {
+    if (err instanceof ProposalError) return err.problems
+    throw err
+  }
+  throw new Error('expected a ProposalError')
+}
+
+describe('ids and paths', () => {
+  it('makes sortable filename-safe ids', () => {
+    expect(newProposalId(NOW, 0.5)).toBe('20261209-101500-i000')
+    expect(proposalPath('me', 'x')).toBe('accounts/me/proposals/x.json')
+  })
+})
+
+describe('buildProposal', () => {
+  it('resolves folder paths and creates missing folders, ancestors first', () => {
+    const p = buildProposal(
+      {
+        title: ' Organize ',
+        folders: [{ name: 'Agents', parent: 'AI' }],
+        changes: [
+          { id: '1', folder: 'AI/LLM/RAG', reason: 'retrieval' },
+          { id: '2', folder: 'Agents', add_tags: ['mcp', 'mcp', ' tools '] },
+          { id: '3', remove_tags: ['old'] },
+        ],
+      },
+      ctx({ '1': true, '2': true, '3': false }),
+    )
+    expect(p).toMatchObject({
+      schema: 1,
+      id: '20261209-101500-i000',
+      owner_id: 'me',
+      title: 'Organize',
+      created_at: NOW.toISOString(),
+    })
+    expect(p.folders).toEqual([
+      { name: 'Agents', parent: 'AI' },
+      { name: 'LLM', parent: 'AI' },
+      { name: 'RAG', parent: 'LLM' },
+    ])
+    expect(p.changes).toEqual([
+      { id: '1', folder: 'RAG', reason: 'retrieval' },
+      { id: '2', folder: 'Agents', add_tags: ['mcp', 'tools'] },
+      { id: '3', remove_tags: ['old'] },
+    ])
+  })
+
+  it('creates a missing explicit parent too', () => {
+    const p = buildProposal(
+      {
+        title: 't',
+        folders: [{ name: 'Infra', parent: 'Eng' }],
+        changes: [{ id: '1', folder: 'Infra' }],
+      },
+      ctx({ '1': true }),
+    )
+    expect(p.folders).toEqual([
+      { name: 'Eng', parent: null },
+      { name: 'Infra', parent: 'Eng' },
+    ])
+  })
+
+  it('rejects unknown tweets and folder moves on non-bookmarks', () => {
+    expect(
+      problems(() =>
+        buildProposal(
+          {
+            title: 't',
+            changes: [
+              { id: 'nope', add_tags: ['x'] },
+              { id: 'liked', folder: 'AI' },
+            ],
+          },
+          ctx({ liked: false }),
+        ),
+      ),
+    ).toEqual([
+      'changes[0]: tweet nope is not in the mirror',
+      'changes[1]: tweet liked is not a bookmark; folders only apply to bookmarks',
+    ])
+  })
+})
+
+describe('parseProposal', () => {
+  const valid = {
+    schema: 1,
+    id: 'p1',
+    owner_id: 'me',
+    title: 'T',
+    changes: [{ id: '1', add_tags: ['a'] }],
+  }
+
+  it('accepts a minimal proposal', () => {
+    expect(parseProposal(valid)).toMatchObject({ folders: [], title: 'T' })
+  })
+
+  it('refuses newer schemas and unsafe ids', () => {
+    expect(problems(() => parseProposal({ ...valid, schema: 2 }))[0]).toMatch(
+      /Unsupported proposal schema 2/,
+    )
+    expect(problems(() => parseProposal({ ...valid, id: '../x' }))).toEqual([
+      'id must be 1-80 letters, digits, "_", "-" or "."',
+    ])
+  })
+
+  it('reports every bad change', () => {
+    expect(
+      problems(() =>
+        parseProposal({
+          ...valid,
+          changes: [
+            { id: '1' },
+            { id: '2', folder: 'x'.repeat(51) },
+            { id: '3', add_tags: 'a' },
+            { id: '3', add_tags: ['b'] },
+            {},
+          ],
+        }),
+      ),
+    ).toEqual([
+      'changes[0]: nothing to change (set folder or tags)',
+      `changes[1]: Folder name "${'x'.repeat(51)}" is longer than 50 characters`,
+      'changes[2].add_tags: must be an array of tag names',
+      'changes[3]: tweet 3 appears more than once',
+      'changes[4]: id (tweet id) is required',
+    ])
+  })
+})
+
+describe('planProposal', () => {
+  const records: PlanRecord[] = [
+    {
+      key: 'me_1',
+      tweet_id: '1',
+      category: 'bookmarks',
+      folder: null,
+      tags: ['old'],
+      text: 'one',
+      screen_name: 'a',
+    },
+    {
+      key: 'likes_me_1',
+      tweet_id: '1',
+      category: 'likes',
+      tags: [],
+      text: 'one',
+      screen_name: 'a',
+    },
+    {
+      key: 'me_2',
+      tweet_id: '2',
+      category: 'bookmarks',
+      folder: 'AI',
+      tags: ['mcp'],
+      text: 'two',
+      screen_name: 'b',
+    },
+    {
+      key: 'likes_me_3',
+      tweet_id: '3',
+      category: 'likes',
+      text: 'three',
+      screen_name: 'c',
+    },
+  ]
+  const proposal = parseProposal({
+    schema: 1,
+    id: 'p',
+    owner_id: 'me',
+    title: 'T',
+    folders: [
+      { name: 'AI', parent: null },
+      { name: 'LLM', parent: 'AI' },
+      { name: 'RAG', parent: 'LLM' },
+    ],
+    changes: [
+      { id: '1', folder: 'RAG', add_tags: ['rag'], remove_tags: ['old'] },
+      { id: '2', folder: 'AI', add_tags: ['mcp'] },
+      { id: '3', folder: 'LLM' },
+      { id: 'gone', add_tags: ['x'] },
+    ],
+  })
+  const plan = planProposal(proposal, records, ['AI'])
+
+  it('diffs each change against every stored copy', () => {
+    expect(plan.folders.map((f) => f.name)).toEqual(['LLM', 'RAG'])
+    expect(plan.items[0]).toMatchObject({
+      folder: { key: 'me_1', from: null, to: 'RAG' },
+      tags: [
+        { key: 'me_1', before: ['old'], after: ['rag'] },
+        { key: 'likes_me_1', before: [], after: ['rag'] },
+      ],
+      noop: false,
+      text: 'one',
+    })
+    expect(plan.items[1]).toMatchObject({ noop: true, tags: [] })
+    expect(plan.items[2].problem).toMatch(/Not a bookmark/)
+    expect(plan.items[3].problem).toMatch(/no longer in your data/)
+  })
+
+  it('creates only the folders and tags the selection needs', () => {
+    expect(requiredForSelection(plan, new Set([0, 1, 2, 3]), [])).toEqual({
+      folders: [
+        { name: 'LLM', parent: 'AI' },
+        { name: 'RAG', parent: 'LLM' },
+      ],
+      tags: ['rag'],
+    })
+    expect(requiredForSelection(plan, new Set([1, 2]), [])).toEqual({
+      folders: [],
+      tags: [],
+    })
+    expect(requiredForSelection(plan, new Set([0]), ['rag']).tags).toEqual([])
+  })
+})

@@ -23,8 +23,18 @@ IndexedDB (posts/folders/tags, owner-scoped)
 ## Decisions
 
 - **Mirror, not a bridge.** Plain files work with Chrome closed and with any
-  tool (jq, DuckDB, agents with file access). A live bridge (native
-  messaging) is only needed for write-back; deferred.
+  tool (jq, DuckDB, agents with file access). Write-back also goes through the
+  folder (proposal files), so no native messaging host is needed.
+- **Proposals, reviewed in the extension.** The agent writes
+  `accounts/<owner_id>/proposals/<id>.json` (written to a temp file, then
+  renamed); the options page plans it against IndexedDB with the shared pure
+  `planProposal`, applies the ticked items, deletes the file, re-mirrors.
+  Folders are created parent-first and only when a ticked change uses them.
+- **Digest = deterministic report + tool-less Claude.** The report is useful
+  alone and is the model's only input (`claude -p --tools "" --strict-mcp-config`),
+  which keeps a scheduled run cheap and unable to act. Rising terms in the
+  report compare the window with earlier windows of the same length (not ISO
+  weeks), so a Monday run isn't comparing a half-empty week.
 - **One shared format module** (`utils/agent-mirror.ts`) used by both the
   extension writer and the CLI tests, so they cannot drift. The CLI bundles
   it with esbuild; npm deps (MCP SDK, zod) stay external.

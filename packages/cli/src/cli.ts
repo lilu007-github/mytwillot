@@ -1,4 +1,8 @@
+import { readFileSync, realpathSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+
+import { ProposalError } from 'utils/agent-proposals'
 
 import {
   loadDataset,
@@ -25,6 +29,8 @@ import {
   type TwillotIndex,
 } from './sqlite'
 import { stats, trends, type Period } from './trends'
+import { listProposals, writeProposal } from './proposals'
+import { buildReport, findClaude, runDigest, scheduleDigest } from './digest'
 import { runMcpServer } from './mcp'
 
 export const VERSION = '0.1.0'
@@ -46,6 +52,13 @@ Commands:
   sql <query>           Read-only SQL over the local SQLite index
                         (--schema lists tables and columns)
   index                 Show the local search index (--rebuild to force)
+  report                What you saved in a period (default 7d): signals,
+                        rising terms, items — Markdown, no AI
+  digest                AI-written digest of that report via \`claude -p\`
+                        (--out <dir> to save; --schedule for weekly)
+  propose <file|->      Queue folder/tag changes (JSON) for review in the
+                        extension; nothing changes until you apply them there
+  proposals             Proposals waiting for review
   mcp                   Run the MCP server on stdio (for Claude Code etc.)
 
 Filters (search, stats, trends):
@@ -61,6 +74,9 @@ search:   --sort relevance|date|engagement  --limit <n> (20)  --offset <n>
           --full (whole text and threads)
 sql:      --limit <n> (200) rows
 trends:   --period week|month|quarter|year (month)  --top <n> (10)
+report:   --since (7d)  --category (bookmarks+likes; all = everything)
+digest:   report options, --out <dir>  --no-llm  --model <m>  --claude <path>
+          --schedule [--weekday 0-6 (1=Mon)] [--hour 0-23 (9)]  --unschedule
 Output:   --format text|md|json  (--json = --format json)
 Global:   --data <dir> (or $TWILLOT_DATA)  --account <screen_name|id>
           -h, --help  -v, --version`
@@ -87,6 +103,14 @@ const OPTIONS = {
   json: { type: 'boolean' },
   schema: { type: 'boolean' },
   rebuild: { type: 'boolean' },
+  out: { type: 'string' },
+  'no-llm': { type: 'boolean' },
+  model: { type: 'string' },
+  claude: { type: 'string' },
+  schedule: { type: 'boolean' },
+  unschedule: { type: 'boolean' },
+  weekday: { type: 'string' },
+  hour: { type: 'string' },
   help: { type: 'boolean', short: 'h' },
   version: { type: 'boolean', short: 'v' },
 } as const
@@ -161,6 +185,8 @@ export async function run(argv: string[]): Promise<string | null> {
     }
     return `Saved mirror folder: ${dir}\n${note}`
   }
+
+  if (command === 'digest' && o.unschedule) return scheduleDigest(null, true)
 
   const dir = resolveDataDir(o.data)
   if (command === 'mcp') {
@@ -303,9 +329,100 @@ export async function run(argv: string[]): Promise<string | null> {
         index.close()
       }
     }
+    case 'report': {
+      const r = buildReport(ds, {
+        since: o.since,
+        categories: reportCategories(filters.category),
+        top: int('top', o.top),
+      })
+      if (format === 'json') {
+        const { markdown, ...rest } = r
+        return json({ ...rest, items: rest.items.map((t) => t.id) })
+      }
+      return r.markdown.trimEnd()
+    }
+    case 'digest': {
+      if (o.schedule) {
+        if (!o.out) {
+          throw new UsageError('--schedule needs --out <folder for digests>')
+        }
+        const weekday = int('weekday', o.weekday) ?? 1
+        const hour = int('hour', o.hour) ?? 9
+        if (weekday > 6 || hour > 23) {
+          throw new UsageError('--weekday is 0-6 (0 = Sunday), --hour 0-23')
+        }
+        return scheduleDigest({
+          script: realpathSync(process.argv[1]),
+          node: process.execPath,
+          dataDir: dir,
+          out: resolve(o.out),
+          weekday,
+          hour,
+          claude: o.claude || findClaude(),
+          account: o.account,
+          extraArgs: [
+            ...(o.since ? ['--since', o.since] : []),
+            ...(o.category ? ['--category', o.category] : []),
+            ...(o.model ? ['--model', o.model] : []),
+            ...(o['no-llm'] ? ['--no-llm'] : []),
+          ],
+        })
+      }
+      const res = await runDigest(ds, {
+        since: o.since,
+        categories: reportCategories(filters.category),
+        out: o.out,
+        noLlm: o['no-llm'],
+        model: o.model,
+        claude: o.claude,
+      })
+      if (res.note) process.stderr.write(`twillot: ${res.note}\n`)
+      return res.file
+        ? `Wrote ${res.llm ? 'AI digest' : 'report'}: ${res.file}`
+        : res.text.trimEnd()
+    }
+    case 'propose': {
+      if (!args[0]) {
+        throw new UsageError(
+          'Usage: twillot propose <proposal.json | ->  (see packages/cli/README.md)',
+        )
+      }
+      let input: unknown
+      try {
+        input = JSON.parse(readFileSync(args[0] === '-' ? 0 : args[0], 'utf8'))
+      } catch (err) {
+        throw new UsageError(`Can't read proposal: ${(err as Error).message}`)
+      }
+      const { proposal, file } = writeProposal(ds, input as any)
+      if (format === 'json') return json({ ...proposal, file })
+      return [
+        `Proposal ${proposal.id}: ${proposal.changes.length} change(s), ${proposal.folders.length} new folder(s).`,
+        `Saved to ${file}`,
+        'Review and apply it in the extension: Export → Agent access → Proposals.',
+      ].join('\n')
+    }
+    case 'proposals': {
+      const pending = listProposals(ds)
+      if (format === 'json') return json(pending)
+      if (!pending.length) return 'No pending proposals.'
+      return pending
+        .map(({ file, proposal: p, error }) =>
+          p
+            ? `${p.id}  ${p.title}  (${p.changes.length} changes, ${p.folders.length} new folders)`
+            : `${file}  invalid: ${error}`,
+        )
+        .join('\n')
+    }
     default:
       throw new UsageError(`Unknown command "${command}". Run twillot --help.`)
   }
+}
+
+function reportCategories(category?: string) {
+  if (!category) return undefined
+  return category === 'all'
+    ? ['bookmarks', 'likes', 'posts', 'replies', 'media']
+    : [category]
 }
 
 /** The search index, or null (with a note) if it can't be built here. */
@@ -327,7 +444,9 @@ export async function main(argv = process.argv.slice(2)) {
   } catch (err) {
     const e = err as Error & { code?: string }
     const usage =
-      e instanceof UsageError || e.code?.startsWith('ERR_PARSE_ARGS')
+      e instanceof UsageError ||
+      e instanceof ProposalError ||
+      e.code?.startsWith('ERR_PARSE_ARGS')
     process.stderr.write(`twillot: ${e.message}\n`)
     process.exitCode = usage ? 2 : 1
   }

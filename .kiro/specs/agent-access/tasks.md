@@ -37,8 +37,19 @@
     its description
   - [x] 6.4 Tests (index, ranking, read-only, CLI, MCP); docs
 
+- [x] 7. Proposals — _Req 5_
+  - [x] 7.1 `utils/agent-proposals.ts`: format, build/parse/plan, tests
+  - [x] 7.2 CLI `propose` / `proposals`; MCP `propose_changes`;
+    `mirror_info.pending_proposals`; `organize` prompt queues a proposal
+  - [x] 7.3 Extension: `libs/agent-proposals.ts` (list/plan/apply/remove) +
+    `AgentProposals.tsx` review UI on the Export page; tests
+
+- [x] 8. Digest — _Req 6_
+  - [x] 8.1 `digest.ts`: `buildReport` (window vs earlier windows), `runDigest`
+    via `claude -p` with fallback, launchd plist / cron line
+  - [x] 8.2 `twillot report` / `twillot digest [--out] [--schedule]`; tests;
+    docs
+
 ## Later
 
-- Write-back (apply proposed folders/tags) via native messaging or an import
-  file the extension reads.
 - Semantic search (embeddings via sqlite-vec) — needs an embedding model.

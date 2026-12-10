@@ -20,6 +20,7 @@ import Spinner from '../components/Spinner'
 import VaultSync from '../components/VaultSync'
 import ObsidianRest from '../components/ObsidianRest'
 import AgentMirror from '../components/AgentMirror'
+import AgentProposals from '../components/AgentProposals'
 
 const [store, setStore] = dataStore
 
@@ -247,6 +248,8 @@ const ExportPage = () => {
       <ObsidianRest />
 
       <AgentMirror />
+
+      <AgentProposals />
 
       <div class="mb-4 rounded-md border border-gray-200 p-4 dark:border-gray-700">
         <div class="w-full border-b pb-4 pt-2 text-lg font-bold text-gray-900 outline-none dark:border-gray-600  dark:border-b-[#121212]  dark:bg-[#121212] dark:text-white">

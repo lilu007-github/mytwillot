@@ -6,7 +6,7 @@
 2. **`twillot` 命令行**读取这个文件夹，可以搜索、统计、分析趋势。
 3. **MCP 服务**让 Claude Code / Claude Desktop 直接调用这些能力，用中文提问即可。
 
-全部在本机完成，数据不会离开你的电脑。Agent 只能读，不能改。
+全部在本机完成，数据不会离开你的电脑（只有你主动让 Claude 总结时，相关内容才会发给 Claude）。Agent 不能直接改你的数据：它提出的整理方案要你在扩展里逐条确认后才会生效。
 
 ## 第一步：在扩展里设置镜像文件夹（只做一次）
 
@@ -90,6 +90,63 @@ ORDER BY bm25(tweets_fts) LIMIT 20
 
 `twillot index` 查看索引位置和条数，`twillot index --rebuild` 强制重建。需要 Node 22.13 或更新版本（用的是 Node 内置的 SQLite）；版本太旧时搜索会自动退回逐条扫描，`sql` 命令会提示升级。
 
+### 整理方案：agent 提建议，你来确认
+
+Agent 不会直接改你的书签。它把"移到哪个文件夹、加减哪些标签"写成一份**整理方案**，放进镜像文件夹的 `accounts/<用户ID>/proposals/`。你在扩展里审阅后才会生效：
+
+1. 让 Claude 整理，比如用预设提示 `organize`，或者直接说"把没分类的书签整理一下"。它会先给你看一张表，然后调用 `propose_changes` 提交方案。
+2. 打开扩展设置页的 **Export**，在 **Agent proposals** 里点 **Review**。每条改动都列出了推文、原文件夹 → 新文件夹、加减的标签和理由。
+3. 取消勾选不想要的改动，点 **Apply N selected**。需要的新文件夹和标签会自动创建，然后镜像会立即刷新。没勾选的改动随方案一起丢弃；不想要整份方案就点 **Dismiss**。
+
+命令行也能提交方案：
+
+```bash
+twillot propose plan.json     # 或者用 - 从标准输入读
+twillot proposals             # 还没处理的方案
+```
+
+`plan.json` 的格式：
+
+```json
+{
+  "title": "整理 AI 相关书签",
+  "changes": [
+    { "id": "1811044379643293932", "folder": "AI/Agents", "add_tags": ["mcp"], "reason": "讲 MCP 服务器" }
+  ]
+}
+```
+
+`folder` 可以写已有的文件夹名，也可以写 `父/子` 路径，不存在的文件夹会在应用时创建。文件夹只对书签有效，标签对所有内容都有效。推文 ID 不在镜像里的方案会被直接拒绝。
+
+### 每周阅读周报
+
+`twillot report` 不调用 AI，直接列出这段时间（默认最近 7 天）收藏和点赞的内容，以及高频词、作者、文件夹和"上升词"。上升词是跟之前同样长度的几个时期比较出来的。
+
+`twillot digest` 把这份报告交给本机的 `claude -p`，写成一份中文周报，包括本期主题、新动向和值得深读的内容，附原帖链接：
+
+```bash
+twillot report                                   # 纯报告，不用 AI
+twillot digest                                   # AI 周报，直接输出
+twillot digest --out ~/Obsidian/Twillot周报      # 存成 twillot-digest-日期.md
+twillot digest --since 1m --model sonnet         # 最近一个月，指定模型
+```
+
+调用 Claude 时不开放任何工具，也不加载 MCP 服务，它只能看到这份报告。没装 `claude` 或调用失败时，会退回写纯报告。
+
+**每周自动生成**（macOS）：
+
+```bash
+twillot digest --schedule --out ~/Obsidian/Twillot周报           # 每周一 9:00
+twillot digest --schedule --out ~/Obsidian/Twillot周报 --weekday 5 --hour 18  # 每周五 18:00
+twillot digest --unschedule                                      # 取消
+```
+
+`--schedule` 会注册一个 launchd 任务（`~/Library/LaunchAgents/com.twillot.digest.plist`），日志写在 `~/Library/Logs/twillot-digest.log`。电脑在设定时间处于睡眠状态的话，会在唤醒后补跑；关机则跳过这一次。其他系统上，这个命令会打印一行 crontab，自己加进去即可。
+
+注意：
+- 周报基于镜像。想让它包含最新收藏，生成之前扩展设置页要开过，镜像才是新的。
+- 时间按推文的发布时间算，不是你收藏的时间。收藏一条很早以前的推文，它不会出现在本周的周报里。
+
 ## 第三步：接入 Claude（只做一次）
 
 ### Claude Code
@@ -122,27 +179,28 @@ claude mcp add --scope user twillot -- node /绝对路径/mytwillot-1/packages/c
 - **查资料**："我收藏过哪些讲 RAG 的帖子？挑最有价值的 5 条，说说各自的观点"
 - **自由分析**："每个月我收藏最多的 3 个作者是谁？"（Claude 会自己写 SQL）
 - **总结**："把我这周收藏的内容按主题总结一下，附上原帖链接"（也可以用预设提示 `digest`）
-- **整理分类**："看看我没分类的书签，建议放进哪些文件夹、打什么标签"（也可以用预设提示 `organize`）
+- **整理分类**："看看我没分类的书签，建议放进哪些文件夹、打什么标签"（也可以用预设提示 `organize`）。Claude 会提交整理方案，你在扩展里确认后生效
 - **看趋势**："对比我近半年每个月关注的话题，哪些在升温？"
 
 ### MCP 工具一览
 
 | 工具 | 作用 |
 | --- | --- |
-| `mirror_info` | 有哪些账号、上次镜像时间、条数，用来判断数据新不新 |
+| `mirror_info` | 有哪些账号、上次镜像时间、条数、待处理的整理方案，用来判断数据新不新 |
 | `search_tweets` | 搜索，查询语法和筛选参数同 `twillot search` |
 | `get_tweets` | 按 ID 或链接取完整内容（对话串、引用推文、媒体、互动数据） |
 | `list_folders`、`list_tags` | 文件夹、标签及条数 |
 | `stats` | 按类型、月份统计，常收藏的作者、文件夹、标签 |
 | `trends` | 每个时期的高频词（中英文）、话题标签、作者，以及"上升词" |
 | `query_sql` | 只读 SQL，用于预设工具覆盖不到的分析；表结构写在工具说明里，agent 能直接看到 |
+| `propose_changes` | 提交整理方案（移动文件夹、加减标签），要你在扩展里确认后才生效。这是唯一会写文件的工具，只写方案文件，不改数据 |
 
 "上升词"指最近一个时期里出现次数达到以往平均 2 倍以上的词，至少出现 3 次。
 
 ## 注意事项
 
 - **数据新鲜度**：Claude 看到的是最近一次镜像的数据。想让它看到最新收藏，先打开扩展设置页或点 Mirror now。`mirror_info` 会告诉它上次镜像的时间。
-- **只读**：整理分类只会给建议，需要你回到扩展里手动应用。
+- **不会直接改数据**：整理方案要你在扩展的 Agent proposals 里勾选应用。
 - **自动刷新停了**：Chrome 可能在重启后收回文件夹权限，页面会提示 "Reconnect needed"，点一次 Mirror now 重新授权即可。
 
 ## 直接读文件
@@ -157,7 +215,8 @@ claude mcp add --scope user twillot -- node /绝对路径/mytwillot-1/packages/c
     ├── tweets.jsonl              每行一条推文（JSON），按时间倒序
     ├── folders.json              文件夹（含完整路径和条数）
     ├── tags.json                 标签
-    └── meta.json                 镜像时间、各类型条数
+    ├── meta.json                 镜像时间、各类型条数
+    └── proposals/                agent 提交、等你审阅的整理方案
 ```
 
 例如用 `jq` 或 DuckDB：

@@ -42,7 +42,7 @@ async function call(client: Client, name: string, args = {}) {
 }
 
 describe('MCP server', () => {
-  it('exposes read-only tools and prompts', async () => {
+  it('exposes read-only tools, one proposal tool, and prompts', async () => {
     const client = await connect()
     const { tools } = await client.listTools()
     expect(tools.map((t) => t.name).sort()).toEqual([
@@ -50,12 +50,19 @@ describe('MCP server', () => {
       'list_folders',
       'list_tags',
       'mirror_info',
+      'propose_changes',
       'query_sql',
       'search_tweets',
       'stats',
       'trends',
     ])
-    expect(tools.every((t) => t.annotations?.readOnlyHint)).toBe(true)
+    // Everything but propose_changes is read-only; that one only queues a
+    // file for review and never destroys anything.
+    expect(
+      tools
+        .filter((t) => !t.annotations?.readOnlyHint)
+        .map((t) => [t.name, t.annotations?.destructiveHint]),
+    ).toEqual([['propose_changes', false]])
     const { prompts } = await client.listPrompts()
     expect(prompts.map((p) => p.name).sort()).toEqual(['digest', 'organize'])
     const organize = await client.getPrompt({ name: 'organize', arguments: {} })
@@ -123,6 +130,34 @@ describe('MCP server', () => {
       arguments: { sql: 'DELETE FROM tweets' },
     })
     expect(write.isError).toBe(true)
+  })
+
+  it('queues proposals for review and lists them in mirror_info', async () => {
+    const client = await connect()
+    const res = await call(client, 'propose_changes', {
+      title: 'Sort gardening',
+      changes: [
+        { id: '2', folder: 'Life/Garden', add_tags: ['garden'], reason: 'x' },
+      ],
+    })
+    expect(res).toMatchObject({
+      changes: 1,
+      new_folders: [
+        { name: 'Life', parent: null },
+        { name: 'Garden', parent: 'Life' },
+      ],
+    })
+    const info = await call(client, 'mirror_info')
+    expect(info.pending_proposals).toEqual([
+      { id: res.id, title: 'Sort gardening', changes: 1 },
+    ])
+
+    const bad: any = await client.callTool({
+      name: 'propose_changes',
+      arguments: { title: 't', changes: [{ id: 'nope', add_tags: ['x'] }] },
+    })
+    expect(bad.isError).toBe(true)
+    expect(bad.content[0].text).toMatch(/tweet nope is not in the mirror/)
   })
 
   it('reports bad input as a tool error, not a crash', async () => {

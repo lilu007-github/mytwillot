@@ -250,7 +250,7 @@ export const AGENT_README = `# Twillot data mirror
 
 Written by the Twillot Bookmarks extension so tools outside the browser can
 read your X bookmarks, likes and posts. Regenerated on every mirror; don't
-edit these files by hand.
+edit these files by hand (except \`proposals/\`, below).
 
 Query it with the \`twillot\` CLI (\`twillot search\`, \`twillot trends\`, ...)
 or its MCP server (\`twillot mcp\`), or read the files directly:
@@ -266,6 +266,10 @@ or its MCP server (\`twillot mcp\`), or read the files directly:
   bookmarks}, is_reply.
 - \`accounts/<owner_id>/folders.json\`: [{name, path, parent, count}].
 - \`accounts/<owner_id>/tags.json\`: [{name, color, count}].
+- \`accounts/<owner_id>/proposals/\`: folder/tag changes proposed by agents
+  (\`twillot propose\`, MCP \`propose_changes\`), waiting for the user to
+  review them in the extension (Export → Agent proposals). The extension
+  never writes here except to delete a proposal once it is handled.
 
 Schema version: ${AGENT_MIRROR_SCHEMA}.
 `

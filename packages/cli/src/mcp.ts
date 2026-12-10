@@ -1,11 +1,13 @@
 /**
- * MCP server (stdio) over the agent mirror. Read-only: agents search,
- * summarize and propose organization; changes are made in the extension.
+ * MCP server (stdio) over the agent mirror. Agents search, summarize and
+ * analyze read-only. The one write, propose_changes, only queues a proposal
+ * file; the user reviews and applies it in the extension.
  */
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 import type { AgentTweet } from 'utils/agent-mirror'
+import { MAX_PROPOSAL_CHANGES } from 'utils/agent-proposals'
 
 import {
   createDatasetLoader,
@@ -15,6 +17,7 @@ import {
 } from './data'
 import { getTweets, searchTweets } from './query'
 import { stats, trends } from './trends'
+import { listProposals, writeProposal } from './proposals'
 import {
   MAX_SQL_ROWS,
   openIndex,
@@ -128,6 +131,13 @@ export function createServer(dir: string, account?: string) {
         accounts: loadIndex(dir).accounts,
         folders: ds.folders.length,
         tags: ds.tags.length,
+        pending_proposals: listProposals(ds)
+          .filter((p) => p.proposal)
+          .map((p) => ({
+            id: p.proposal!.id,
+            title: p.proposal!.title,
+            changes: p.proposal!.changes.length,
+          })),
       })
     },
   )
@@ -273,6 +283,61 @@ export function createServer(dir: string, account?: string) {
     },
   )
 
+  server.registerTool(
+    'propose_changes',
+    {
+      title: 'Propose folder / tag changes',
+      description:
+        'Queue folder moves and tag edits for the user\'s bookmarks. Nothing changes immediately: the proposal is saved for the user, who reviews each change in the extension (Export → Agent access → Proposals) and applies the ones they accept. Use tweet ids from search_tweets. folder may be an existing folder name, a new name, or a "Parent/Child" path; missing folders are created on apply (prefer existing folders and nesting). Folders apply to bookmarks only; tags to any item. Give each change a short reason. Invalid input is rejected with a list of problems to fix.',
+      inputSchema: {
+        title: z
+          .string()
+          .min(1)
+          .describe('Short label, e.g. "Sort 80 unsorted AI bookmarks"'),
+        summary: z
+          .string()
+          .optional()
+          .describe('What the proposal does overall and why'),
+        folders: z
+          .array(
+            z.object({
+              name: z.string(),
+              parent: z.string().nullable().optional(),
+            }),
+          )
+          .optional()
+          .describe('New folders (optional; paths in changes also create)'),
+        changes: z
+          .array(
+            z.object({
+              id: z.string().describe('Tweet id'),
+              folder: z.string().optional(),
+              add_tags: z.array(z.string()).optional(),
+              remove_tags: z.array(z.string()).optional(),
+              reason: z.string().optional(),
+            }),
+          )
+          .min(1)
+          .max(MAX_PROPOSAL_CHANGES),
+      },
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: false,
+        idempotentHint: false,
+        openWorldHint: false,
+      },
+    },
+    async (input) => {
+      const { proposal } = writeProposal(load(), input)
+      return result({
+        id: proposal.id,
+        changes: proposal.changes.length,
+        new_folders: proposal.folders,
+        next: 'Tell the user to review it in the extension: Export → Agent access → Proposals.',
+      })
+    },
+  )
+
   server.registerPrompt(
     'digest',
     {
@@ -309,7 +374,7 @@ export function createServer(dir: string, account?: string) {
     {
       title: 'Organize unsorted bookmarks',
       description:
-        'Propose folders and tags for unsorted bookmarks (read-only: you apply them in the extension).',
+        'Propose folders and tags for unsorted bookmarks, queued for review in the extension.',
       argsSchema: {
         limit: z
           .string()
@@ -326,7 +391,8 @@ export function createServer(dir: string, account?: string) {
             text:
               `Using the twillot tools, call list_folders and list_tags, then search_tweets with unsorted=true, category=bookmarks, limit=${limit || '100'}. ` +
               'Assign each item to an existing folder when one fits, otherwise propose a small number of new folders (prefer nesting under existing ones). ' +
-              'Output a table: tweet link, one-line gist, proposed folder, proposed tags. Then list any new folders with a one-line purpose each.',
+              'Show me a table: tweet link, one-line gist, proposed folder, proposed tags, and list any new folders with a one-line purpose each. ' +
+              'Then call propose_changes with the same assignments (a reason per change) so I can review and apply them in the extension.',
           },
         },
       ],

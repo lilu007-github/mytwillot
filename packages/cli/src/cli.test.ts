@@ -170,3 +170,53 @@ describe('twillot CLI', () => {
     expect(await run(['--version'])).toMatch(/^\d+\.\d+\.\d+$/)
   })
 })
+
+describe('proposals', () => {
+  it('queues a proposal file and lists it; nothing else changes', async () => {
+    const input = join(mirror, 'in.json')
+    writeFileSync(
+      input,
+      JSON.stringify({
+        title: 'Garden',
+        changes: [{ id: '12', folder: 'AI/Garden', add_tags: ['garden'] }],
+      }),
+    )
+    const tweetsBefore = readFileSync(
+      join(mirror, 'accounts/me/tweets.jsonl'),
+      'utf8',
+    )
+    const out = await run(['--data', mirror, 'propose', input, '--json'])
+    const saved = JSON.parse(out!)
+    expect(saved).toMatchObject({
+      owner_id: 'me',
+      folders: [{ name: 'Garden', parent: 'AI' }],
+      changes: [{ id: '12', folder: 'Garden', add_tags: ['garden'] }],
+    })
+    expect(saved.file).toContain(join('accounts', 'me', 'proposals'))
+    expect(JSON.parse(readFileSync(saved.file, 'utf8')).id).toBe(saved.id)
+    expect(readFileSync(join(mirror, 'accounts/me/tweets.jsonl'), 'utf8')).toBe(
+      tweetsBefore,
+    )
+
+    expect(await run(['--data', mirror, 'proposals'])).toBe(
+      `${saved.id}  Garden  (1 changes, 1 new folders)`,
+    )
+    expect(await run(['--data', mirror, '--account', 'alt', 'proposals'])).toBe(
+      'No pending proposals.',
+    )
+  })
+
+  it('rejects proposals for unknown tweets', async () => {
+    const input = join(mirror, 'bad.json')
+    writeFileSync(
+      input,
+      JSON.stringify({ title: 't', changes: [{ id: '999', add_tags: ['x'] }] }),
+    )
+    await expect(run(['--data', mirror, 'propose', input])).rejects.toThrow(
+      /tweet 999 is not in the mirror/,
+    )
+    expect(await run(['--data', mirror, 'proposals'])).toBe(
+      'No pending proposals.',
+    )
+  })
+})

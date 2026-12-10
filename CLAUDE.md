@@ -10,7 +10,7 @@ A pnpm monorepo of Manifest V3 Chrome extensions for X/Twitter power users. Thre
 - **exporter**: one-click data export (followers, bookmarks).
 - **x-bookmarks-automation**: engagement/content automation.
 - **multi-publish**: multi-store publishing tooling (not a workspace member).
-- **packages/cli** (`twillot-cli`): Node CLI + read-only MCP server that lets AI agents query the user's data via a local file mirror. See "Agent mirror" below; user guide in `docs/agent-access.md`.
+- **packages/cli** (`twillot-cli`): Node CLI + MCP server that lets AI agents query the user's data via a local file mirror, queue reviewed organizing proposals, and write periodic digests. See "Agent mirror" below; user guide in `docs/agent-access.md`.
 
 All data lives locally in the browser (IndexedDB + `chrome.storage.local`). There is **no Twillot backend** — AI classification calls the user's own LLM provider directly with the user's own API key. There are no license tiers or export limits; don't add calls to `*.twillot.com` or other third-party relays (automation webhooks post straight to the user's endpoint from the background worker).
 
@@ -75,11 +75,12 @@ Trust boundary: page world → content script (verify source+origin) → backgro
 
 ## Agent mirror (CLI / MCP)
 
-IndexedDB isn't readable outside the browser, so the options page mirrors the active account's data as plain files into a folder the user picks (Export → "Agent access"), and `packages/cli` reads them. Three pieces, one format:
+IndexedDB isn't readable outside the browser, so the options page mirrors the active account's data as plain files into a folder the user picks (Export → "Agent access"), and `packages/cli` reads them. The pieces:
 
 - **Format** — `packages/utils/agent-mirror.ts`: `AgentTweet`/`AgentFolder`/`AgentTag`/`AgentAccountMeta`/`AgentIndex`, `toAgentTweet`, `buildAccountSnapshot`, `mergeAgentIndex`, and `AGENT_README` (written into the mirror for agents). Layout: `index.json`, `README.md`, `accounts/<owner_id>/{tweets.jsonl,folders.json,tags.json,meta.json}`.
 - **Writer** — `x-bookmarks/src/libs/agent-mirror.ts` (+ `components/AgentMirror.tsx`; auto-refresh started from `options/Layout.tsx`). Reuses the File System Access helpers in `libs/vault.ts` with its own handle key.
-- **Reader** — `packages/cli/src`: `data.ts` (locate/load; `~/.config/twillot/config.json`), `query.ts` (query language, filters, dedupe, sort), `trends.ts` (stats, per-period terms via `Intl.Segmenter`, rising terms), `sqlite.ts` (derived SQLite index: FTS5 + read-only SQL), `cli.ts`, `mcp.ts`. Bundled by esbuild into `dist/twillot.mjs` with `utils` inlined; only `@modelcontextprotocol/sdk` and `zod` stay external.
+- **Reader** — `packages/cli/src`: `data.ts` (locate/load; `~/.config/twillot/config.json`), `query.ts` (query language, filters, dedupe, sort), `trends.ts` (stats, per-period terms via `Intl.Segmenter`, rising terms), `sqlite.ts` (derived SQLite index: FTS5 + read-only SQL), `proposals.ts` (queue proposals), `digest.ts` (`report` / `digest` / weekly launchd schedule), `cli.ts`, `mcp.ts`. Bundled by esbuild into `dist/twillot.mjs` with `utils` inlined; only `@modelcontextprotocol/sdk` and `zod` stay external.
+- **Proposals (write-back)** — `packages/utils/agent-proposals.ts` (format, `buildProposal`, `parseProposal`, `planProposal`, `requiredForSelection`); applied by `x-bookmarks/src/libs/agent-proposals.ts` + `components/AgentProposals.tsx` (Export page).
 
 Rules:
 
@@ -87,7 +88,9 @@ Rules:
 - To expose a new stored `Tweet` field to agents, map it in `toAgentTweet` and extend `agent-mirror.test.ts`.
 - Write the mirror only from a window (options page), never the service worker: permission prompts need a window. Auto-refresh must only run when `queryPermission` is already `granted`; `requestPermission` only inside a click handler.
 - Unchanged files are skipped by content hash; `meta.json`/`index.json` change every run on purpose (`exported_at` = freshness, surfaced by the `mirror_info` tool).
-- The CLI/MCP is **read-only**. Write-back (applying AI-proposed folders/tags) is deferred (spec: `.kiro/specs/agent-access`, "Later"). New MCP tools must keep `readOnlyHint`; when adding one, update the exact tool list in `mcp.test.ts`, the tool tables in both docs, and the matching CLI command if any.
+- The CLI/MCP **never modifies the user's data**. The only write is a proposal file in `accounts/<owner_id>/proposals/` (`propose_changes`, annotated `readOnlyHint: false, destructiveHint: false`); the extension applies only the changes the user ticks, then deletes the file and re-mirrors. Keep it that way: no tool that edits IndexedDB-backed data without that review step. Every other MCP tool keeps `readOnlyHint`; when adding one, update the exact tool list in `mcp.test.ts`, the tool tables in both docs, and the matching CLI command if any.
+- Proposals reference tweets by `AgentTweet.id` and folders by leaf name (`Parent/Child` paths are resolved by `buildProposal`, which also adds missing folders parent-first). Folders apply to bookmark records only; tags to every stored copy of the tweet. Bump `AGENT_PROPOSAL_SCHEMA` on breaking format changes (the extension refuses newer ones).
+- `twillot digest` runs `claude -p` with `--tools "" --strict-mcp-config --no-session-persistence` and the report on stdin — the model sees only that report. Keep it tool-less; fall back to the plain report on failure.
 - Search across categories dedupes a tweet that is both bookmarked and liked (keeps the bookmark copy), except when a category filter is set. Trend counts are document frequency, not raw occurrences.
 - The SQLite index (`packages/cli/src/sqlite.ts`, Node's built-in `node:sqlite`, 22.13+) is a **derived cache** of the JSONL mirror in `~/.cache/twillot` — never write it from the extension, never treat it as the source of truth. It rebuilds when the mirror files' size/mtime change; bump `INDEX_VERSION` when the table layout or indexing changes, and keep `SCHEMA_DOC` (shown to agents in the `query_sql` description and `twillot sql --schema`) in sync with `DDL`. FTS text and queries are pre-segmented with `Intl.Segmenter` (`segmentText` / `ftsExpression` / SQL `fts_query()`) because FTS5's tokenizer can't split Chinese. SQL runs on a `readOnly` connection with `query_only`; keep it that way. Without `node:sqlite`, search must fall back to scanning.
 - CLI tests build mirrors with the real writer code (`src/fixture.test-helper.ts` → `buildAccountSnapshot`); keep it that way so writer and reader can't drift. `strict` is on in `packages/cli/tsconfig.json`.
