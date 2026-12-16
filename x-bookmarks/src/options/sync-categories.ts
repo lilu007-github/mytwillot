@@ -59,8 +59,9 @@ const cursorKey = (category: SyncableCategory) => `${category}_cursor`
 
 /**
  * Full/incremental sync for a profile-scoped category (likes/posts/replies/
- * media). Walks the timeline page by page, persisting the cursor so it can
- * resume, and reschedules itself on rate-limit. Mirrors the exporter engine
+ * media). Walks the timeline newest-first, page by page, persisting the
+ * cursor so an interrupted run can resume, and reschedules itself on
+ * rate-limit. Mirrors the exporter engine
  * but writes into the shared posts store via upsertCategoryRecords.
  */
 export async function syncCategory(category: SyncableCategory): Promise<void> {
@@ -110,9 +111,7 @@ export async function syncCategory(category: SyncableCategory): Promise<void> {
     )
 
     if (docs.length === 0) {
-      mutate((s) => {
-        s[category].status = 'done'
-      })
+      await finish(category)
       return
     }
 
@@ -126,10 +125,21 @@ export async function syncCategory(category: SyncableCategory): Promise<void> {
       cursor = nextCursor
       await setLocal({ [key]: cursor })
     } else {
-      mutate((s) => {
-        s[category].status = 'done'
-      })
+      await finish(category)
       return
     }
   }
+}
+
+/**
+ * A run reached the end of the timeline. Forget the cursor so the next run
+ * starts from the newest items again; it is kept only when a run stops early
+ * (rate limit, error) so that one can resume. Records upsert by id, so
+ * re-reading the first pages is harmless.
+ */
+async function finish(category: SyncableCategory) {
+  await setLocal({ [cursorKey(category)]: '' })
+  mutate((s) => {
+    s[category].status = 'done'
+  })
 }
