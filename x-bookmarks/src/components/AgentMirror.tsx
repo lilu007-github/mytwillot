@@ -12,18 +12,18 @@ import {
 } from '../libs/agent-mirror'
 
 const SETUP = `# once, from the repo
-pnpm install && pnpm --filter twillot-cli build
-node packages/cli/dist/twillot.mjs init "<this folder>"
+pnpm install && pnpm --filter xmark-cli build
+node packages/cli/dist/xmark.mjs init "<this folder>"
 
 # terminal
-node packages/cli/dist/twillot.mjs search "agents" --since 30d
+node packages/cli/dist/xmark.mjs search "agents" --since 30d
 
 # Claude Code (MCP)
-claude mcp add twillot -- node "$PWD/packages/cli/dist/twillot.mjs" mcp`
+claude mcp add xmark -- node "$PWD/packages/cli/dist/xmark.mjs" mcp`
 
 /**
  * "Agent access" — mirror the account's data as plain files into a folder so
- * the twillot CLI / MCP server (and any agent with file access) can read it.
+ * the xmark CLI / MCP server (and any agent with file access) can read it.
  */
 export default function AgentMirror() {
   const supported = isVaultSyncSupported()
@@ -110,7 +110,7 @@ export default function AgentMirror() {
         >
           <p class="mb-4 text-gray-500">
             Mirror your bookmarks, likes, posts, folders and tags as plain JSON
-            files into a local folder, so the <code>twillot</code> CLI, its MCP
+            files into a local folder, so the <code>xmark</code> CLI, its MCP
             server, or any AI agent can search and summarize them. The mirror
             refreshes when this page opens and every{' '}
             {AUTO_MIRROR_INTERVAL_MS / 60000} minutes while it stays open.

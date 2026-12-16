@@ -1,6 +1,6 @@
 /**
  * Agent mirror: a plain-file snapshot of one account's data that tools outside
- * the browser (the `twillot` CLI / MCP server, scripts, any agent with file
+ * the browser (the `xmark` CLI / MCP server, scripts, any agent with file
  * access) can read. IndexedDB lives inside the Chrome profile and is not
  * readable from outside, so the extension writes this mirror into a folder
  * the user picks.
@@ -246,14 +246,14 @@ export function mergeAgentIndex(
   return { schema: AGENT_MIRROR_SCHEMA, accounts: [...accounts, meta] }
 }
 
-export const AGENT_README = `# Twillot data mirror
+export const AGENT_README = `# XMark data mirror
 
-Written by the Twillot Bookmarks extension so tools outside the browser can
+Written by the XMark extension so tools outside the browser can
 read your X bookmarks, likes and posts. Regenerated on every mirror; don't
 edit these files by hand (except \`proposals/\`, below).
 
-Query it with the \`twillot\` CLI (\`twillot search\`, \`twillot trends\`, ...)
-or its MCP server (\`twillot mcp\`), or read the files directly:
+Query it with the \`xmark\` CLI (\`xmark search\`, \`xmark trends\`, ...)
+or its MCP server (\`xmark mcp\`), or read the files directly:
 
 - \`index.json\` lists the mirrored accounts (\`accounts[].owner_id\`,
   \`screen_name\`, \`exported_at\`, per-category \`counts\`).
@@ -267,7 +267,7 @@ or its MCP server (\`twillot mcp\`), or read the files directly:
 - \`accounts/<owner_id>/folders.json\`: [{name, path, parent, count}].
 - \`accounts/<owner_id>/tags.json\`: [{name, color, count}].
 - \`accounts/<owner_id>/proposals/\`: folder/tag changes proposed by agents
-  (\`twillot propose\`, MCP \`propose_changes\`), waiting for the user to
+  (\`xmark propose\`, MCP \`propose_changes\`), waiting for the user to
   review them in the extension (Export → Agent proposals). The extension
   never writes here except to delete a proposal once it is handled.
 

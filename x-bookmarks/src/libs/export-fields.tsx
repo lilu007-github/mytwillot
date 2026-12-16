@@ -164,13 +164,13 @@ export function getMediaSavePath(
   const createdAt = new Date(item.created_at).toISOString().replace(/:/g, '-')
 
   if (mode === 'default') {
-    return `twillot-media-files/${item.screen_name}-${createdAt}.${fileExt}`
+    return `xmark-media-files/${item.screen_name}-${createdAt}.${fileExt}`
   } else if (mode === 'folder') {
-    return `twillot-media-files-by-folder/${item.folder}/${item.screen_name}-${item.tweet_id}-${originalName}`
+    return `xmark-media-files-by-folder/${item.folder}/${item.screen_name}-${item.tweet_id}-${originalName}`
   } else if (mode === 'user') {
-    return `twillot-media-files-by-user/${item.screen_name}/${item.tweet_id}-${originalName}`
+    return `xmark-media-files-by-user/${item.screen_name}/${item.tweet_id}-${originalName}`
   } else if (mode === 'custom' && customPath) {
-    customPath = `twillot-custom-media-files/${customPath}`
+    customPath = `xmark-custom-media-files/${customPath}`
     return customPath.replace(/{(\w+)}/g, (match, key) => {
       switch (key) {
         case 'folder':

@@ -1,5 +1,5 @@
 {
-  "author": "twillot@outlook.com",
+  "author": "",
   "dependencies": {
     "@kobalte/core": "^0.13.4",
     "@solidjs/router": "^0.13.6",
@@ -13,7 +13,7 @@
     "utils": "workspace:^"
   },
   "description": "X/Twitter Engagement and Content Management in One Click!",
-  "displayName": "Twillot Automation for X/Twitter Bookmarks",
+  "displayName": "XMark Automation for X/Twitter",
   "engines": {
     "node": ">=18.0.0"
   },

@@ -74,7 +74,7 @@ export function generateFakeScreenshot(
   ctx!.shadowBlur = 2
   ctx!.shadowOffsetX = 1
   ctx!.shadowOffsetY = 1
-  ctx!.fillText('Created by Twillot', canvas.width - 36, 24)
+  ctx!.fillText('Created by XMark', canvas.width - 36, 24)
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => {

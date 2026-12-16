@@ -69,7 +69,7 @@ export default function App() {
   return (
     <div class="mx-auto my-4 w-full space-y-8 text-base lg:w-[1024px]">
       <h1 class="my-6 text-center text-xl font-bold">
-        Twillot Exporter for X/Twitter
+        XMark Exporter for X/Twitter
       </h1>
       <Show when={isAuthFailed()}>
         <p class="text-muted-foreground text-center text-lg">
@@ -113,7 +113,7 @@ export default function App() {
         />
         <CategoryCard
           title="Bookmarks"
-          desc="Use Twillot Bookmarks for X to export"
+          desc="Use XMark to export"
           category="bookmarks"
         />
       </div>

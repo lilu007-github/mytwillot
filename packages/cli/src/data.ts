@@ -37,25 +37,42 @@ export class UsageError extends Error {
 
 export function configPath() {
   const base =
-    process.env.TWILLOT_CONFIG_DIR || join(homedir(), '.config', 'twillot')
+    process.env.XMARK_CONFIG_DIR || join(homedir(), '.config', 'xmark')
   return join(base, 'config.json')
 }
 
-function readConfig(): { data?: string } {
-  try {
-    return JSON.parse(readFileSync(configPath(), 'utf8'))
-  } catch {
-    return {}
-  }
+/** Config written before the rename from twillot, read as a fallback. */
+function legacyConfigPath() {
+  if (process.env.XMARK_CONFIG_DIR) return null
+  return join(homedir(), '.config', 'twillot', 'config.json')
 }
 
-/** --data flag, then $TWILLOT_DATA, then the folder saved by `twillot init`. */
+function readConfig(): { data?: string } {
+  for (const file of [configPath(), legacyConfigPath()]) {
+    if (!file) continue
+    try {
+      return JSON.parse(readFileSync(file, 'utf8'))
+    } catch {
+      // try the next one
+    }
+  }
+  return {}
+}
+
+/**
+ * --data flag, then $XMARK_DATA ($TWILLOT_DATA before the rename), then the
+ * folder saved by `xmark init`.
+ */
 export function resolveDataDir(flag?: string): string {
-  const dir = flag || process.env.TWILLOT_DATA || readConfig().data
+  const dir =
+    flag ||
+    process.env.XMARK_DATA ||
+    process.env.TWILLOT_DATA ||
+    readConfig().data
   if (!dir) {
     throw new UsageError(
       'No data folder configured. In the extension, open Export → "Agent access" ' +
-        'and choose a mirror folder, then run: twillot init <that folder>',
+        'and choose a mirror folder, then run: xmark init <that folder>',
     )
   }
   return resolve(dir)
@@ -73,7 +90,7 @@ export function loadIndex(dir: string): AgentIndex {
   const file = join(dir, AGENT_INDEX_FILE)
   if (!existsSync(file)) {
     throw new UsageError(
-      `No Twillot mirror in ${dir} (missing ${AGENT_INDEX_FILE}). ` +
+      `No XMark mirror in ${dir} (missing ${AGENT_INDEX_FILE}). ` +
         'Click "Mirror now" in the extension\'s Export page first.',
     )
   }

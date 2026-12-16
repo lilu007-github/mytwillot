@@ -116,11 +116,11 @@ window.addEventListener('message', async (event) => {
           data: tweet,
         })
         if (!res?.ok) {
-          console.error('Twillot webhook failed:', res?.error)
+          console.error('XMark webhook failed:', res?.error)
         }
       }
     } catch (error) {
-      console.error('Twillot webhook error:', error)
+      console.error('XMark webhook error:', error)
     }
   }
 })

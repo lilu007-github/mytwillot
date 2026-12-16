@@ -344,7 +344,7 @@ export const Layout = (props) => {
               <div class="ms-2 flex w-60">
                 <img src={logo} class="me-3 h-8" />
                 <span class="flex-1 self-center whitespace-nowrap text-xl font-semibold">
-                  Twillot
+                  XMark
                 </span>
               </div>
               <div class="flex w-full lg:w-[500px]">

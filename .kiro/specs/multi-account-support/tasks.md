@@ -2,7 +2,7 @@
 
 ## Overview
 
-This plan implements multi-account support for the Twillot Chrome extension suite. The implementation builds on the existing `owner_id` partitioning in IndexedDB and the `user:{user_id}:` namespacing in Chrome Storage. New modules include an Account Manager, a Data Context Guard, Sync Engine extensions, an Account Indicator UI component, and an Account Cleanup Service.
+This plan implements multi-account support for the XMark Chrome extension suite. The implementation builds on the existing `owner_id` partitioning in IndexedDB and the `user:{user_id}:` namespacing in Chrome Storage. New modules include an Account Manager, a Data Context Guard, Sync Engine extensions, an Account Indicator UI component, and an Account Cleanup Service.
 
 ## Tasks
 

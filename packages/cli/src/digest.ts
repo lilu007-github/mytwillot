@@ -196,7 +196,7 @@ export const DIGEST_PROMPT = `下面是我最近在 X 上收藏和点赞的内�
 只依据下面提供的内容，不要编造链接或事实；内容很少时就简短地写。`
 
 export interface DigestOptions extends ReportOptions {
-  /** Folder to write `twillot-digest-YYYY-MM-DD.md` into; else stdout. */
+  /** Folder to write `xmark-digest-YYYY-MM-DD.md` into; else stdout. */
   out?: string
   /** Skip the AI step and write the plain report. */
   noLlm?: boolean
@@ -290,7 +290,7 @@ export async function runDigest(
   if (opts.out) {
     const dir = resolve(opts.out)
     mkdirSync(dir, { recursive: true })
-    file = join(dir, `twillot-digest-${report.end.slice(0, 10)}.md`)
+    file = join(dir, `xmark-digest-${report.end.slice(0, 10)}.md`)
     writeFileSync(file, text)
   }
   return { text, file, llm, note }
@@ -300,10 +300,10 @@ export async function runDigest(
 // Weekly schedule (macOS launchd; elsewhere a cron line to paste)
 // ---------------------------------------------------------------------------
 
-export const LAUNCHD_LABEL = 'com.twillot.digest'
+export const LAUNCHD_LABEL = 'com.xmark.digest'
 
 export interface ScheduleOptions {
-  /** Absolute path of this CLI (dist/twillot.mjs). */
+  /** Absolute path of this CLI (dist/xmark.mjs). */
   script: string
   node: string
   dataDir: string
@@ -396,7 +396,7 @@ export function scheduleDigest(
   remove = false,
 ): string {
   if (process.platform !== 'darwin') {
-    if (remove) return 'Remove the twillot digest line from `crontab -e`.'
+    if (remove) return 'Remove the xmark digest line from `crontab -e`.'
     return `Add this line with \`crontab -e\`:\n\n${cronLine(o!)}`
   }
   const plist = plistPath()
@@ -406,7 +406,7 @@ export function scheduleDigest(
     rmSync(plist, { force: true })
     return `Removed the weekly digest (${plist}).`
   }
-  const log = join(homedir(), 'Library', 'Logs', 'twillot-digest.log')
+  const log = join(homedir(), 'Library', 'Logs', 'xmark-digest.log')
   mkdirSync(dirname(plist), { recursive: true })
   writeFileSync(plist, launchdPlist(o!, log))
   const res = spawnSync('launchctl', ['bootstrap', domain, plist], {

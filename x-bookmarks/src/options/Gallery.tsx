@@ -45,7 +45,7 @@ export default function Gallery() {
       try {
         await chrome.downloads.download({
           url: item.media_url,
-          filename: `twillot-media/${item.screen_name}-${item.tweet_id}-${item.key || Math.abs(hash(item.media_url))}.${ext}`,
+          filename: `xmark-media/${item.screen_name}-${item.tweet_id}-${item.key || Math.abs(hash(item.media_url))}.${ext}`,
         })
       } catch (err) {
         console.error('media download failed', err)

@@ -1,7 +1,7 @@
 ## slogan 提示词
 
-作为一位经验丰富的营销专家,你的任务是为一款名为Twillot的Chrome扩展撰写一段简洁有力的产品介绍。
-Twillot是一款面向Twitter重度用户的智能工具,它可以帮助用户方便地整理、搜索和分享Twitter内容,它的slogan是"your smart social media copilot"。
+作为一位经验丰富的营销专家,你的任务是为一款名为XMark的Chrome扩展撰写一段简洁有力的产品介绍。
+XMark是一款面向Twitter重度用户的智能工具,它可以帮助用户方便地整理、搜索和分享Twitter内容,它的slogan是"your smart social media copilot"。
 
 这款扩展的主要功能包括:
 
@@ -22,9 +22,9 @@ Your AI-fueled sidekick for Twitter bookmarks, bridging the gap between social m
 
 Streamline your Twitter experience with smart syncing, searching, and tagging, and let your social media soar with the power of your smart social media copilot.
 
-Twillot: Your Smart Social Media Copilot. Designed for the Twitter power user, Twillot revolutionizes the way you organize, search, and share Twitter content. With features like local synchronization of Twitter bookmarks, powerful search capabilities, robust backup options, intelligent AI tagging of your favorite tweets, and seamless export to third-party platforms, Twillot is the ultimate tool for managing the vast ocean of information on Twitter efficiently. Make Twillot your go-to assistant and turn information chaos into organized, actionable insights.
+XMark: Your Smart Social Media Copilot. Designed for the Twitter power user, XMark revolutionizes the way you organize, search, and share Twitter content. With features like local synchronization of Twitter bookmarks, powerful search capabilities, robust backup options, intelligent AI tagging of your favorite tweets, and seamless export to third-party platforms, XMark is the ultimate tool for managing the vast ocean of information on Twitter efficiently. Make XMark your go-to assistant and turn information chaos into organized, actionable insights.
 
-Twillot transforms Twitter chaos into organized insights for power users, with AI tagging, bookmark syncing, and seamless sharing—your smart social media copilot.
+XMark transforms Twitter chaos into organized insights for power users, with AI tagging, bookmark syncing, and seamless sharing—your smart social media copilot.
 
 ## 使用说明提示词
 
@@ -35,7 +35,7 @@ Twillot transforms Twitter chaos into organized insights for power users, with A
 - 支持对收藏的推文使用 AI 自动打标签
 - 支持导出到Excel以及第三方笔记平台比如 Notion, Roam Research, Evernote等
 
-现在我确定扩展软件的标题为 Twillot，摘要为 Streamline your Twitter experience with smart syncing, searching, and tagging, and let your social media soar with the power of your smart social media copilot。
+现在我确定扩展软件的标题为 XMark，摘要为 Streamline your Twitter experience with smart syncing, searching, and tagging, and let your social media soar with the power of your smart social media copilot。
 
 请使用英文生成一段文本，描述该扩展的用途以及用户为何应该安装它，围绕以下几点介绍：
 
@@ -47,13 +47,13 @@ Twillot transforms Twitter chaos into organized insights for power users, with A
 
 ---
 
-Twillot is a Chrome extension that transforms how you manage your Twitter bookmarks. Twitter only allows up to 1000 bookmarks, and finding specific tweets can be a hassle since you can't search them by keywords. Plus, there's always a risk of losing a bookmark if the original tweet gets deleted.
+XMark is a Chrome extension that transforms how you manage your Twitter bookmarks. Twitter only allows up to 1000 bookmarks, and finding specific tweets can be a hassle since you can't search them by keywords. Plus, there's always a risk of losing a bookmark if the original tweet gets deleted.
 
-Twillot solves these issues by letting you sync your Twitter bookmarks to your computer. This means your bookmarks are safe, searchable, and always accessible, even if they're removed from Twitter. With Twillot, you can quickly find any saved tweet with a simple keyword search, making your social media experience smoother and more efficient.
+XMark solves these issues by letting you sync your Twitter bookmarks to your computer. This means your bookmarks are safe, searchable, and always accessible, even if they're removed from Twitter. With XMark, you can quickly find any saved tweet with a simple keyword search, making your social media experience smoother and more efficient.
 
-The extension also uses AI to automatically tag your bookmarks, organizing them for easy access. And if you use note-taking apps like Notion, Roam Research, or Evernote, Twillot lets you export your bookmarks directly to these platforms, enhancing your productivity.
+The extension also uses AI to automatically tag your bookmarks, organizing them for easy access. And if you use note-taking apps like Notion, Roam Research, or Evernote, XMark lets you export your bookmarks directly to these platforms, enhancing your productivity.
 
-By installing Twillot, you make sure your favorite tweets are always just a click away, organized, and never lost. It's the perfect tool for anyone looking to save time and keep their digital life organized.
+By installing XMark, you make sure your favorite tweets are always just a click away, organized, and never lost. It's the perfect tool for anyone looking to save time and keep their digital life organized.
 
 ## Permission justification Prompt
 

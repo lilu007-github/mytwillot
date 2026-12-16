@@ -60,15 +60,15 @@ const ExportPage = () => {
           full_text: fullText(i),
         })),
         isCsv ? 'CSV' : 'Excel',
-        isCsv ? 'twillot-bookmarks.csv' : 'twillot-bookmarks.xlsx',
+        isCsv ? 'xmark-bookmarks.csv' : 'xmark-bookmarks.xlsx',
         getExportFields(params.metadata === 'yes'),
       )
     } else if (params.file_format === 'json') {
-      exportData(records, 'JSON', 'twillot-bookmarks.json')
+      exportData(records, 'JSON', 'xmark-bookmarks.json')
     } else if (params.file_format === 'obsidian') {
       // Raw records: the Obsidian exporter reads epoch created_at, tags,
       // folder and thread fields directly to build one note per tweet.
-      exportData(records, 'Obsidian', 'twillot-obsidian-vault.zip')
+      exportData(records, 'Obsidian', 'xmark-obsidian-vault.zip')
     } else if (
       params.file_format === 'markdown' ||
       params.file_format === 'pdf'
@@ -83,7 +83,7 @@ const ExportPage = () => {
       exportData(
         enriched,
         params.file_format === 'markdown' ? 'Markdown' : 'PDF',
-        'twillot-bookmarks.md',
+        'xmark-bookmarks.md',
       )
     }
   }
@@ -110,7 +110,7 @@ const ExportPage = () => {
       exportData(
         mediaList,
         'CSV',
-        `twillot-${params.media_type === 'all' ? 'media' : params.media_type}-files.csv`,
+        `xmark-${params.media_type === 'all' ? 'media' : params.media_type}-files.csv`,
         {
           media_url: 'Media URL',
           tweet_id: 'Post ID',

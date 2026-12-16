@@ -19,13 +19,13 @@ import { upsertCategoryRecords } from 'utils/db/tweets'
 import type { TweetCategory } from 'utils/types'
 
 interface CapturedUserListMessage {
-  type: 'TWILLOT_CAPTURED_X_USER_LIST'
+  type: 'XMARK_CAPTURED_X_USER_LIST'
   url: string
   json: unknown
 }
 
 interface CapturedTimelineMessage {
-  type: 'TWILLOT_CAPTURED_TIMELINE'
+  type: 'XMARK_CAPTURED_TIMELINE'
   operation: string
   url: string
   json: unknown
@@ -58,7 +58,7 @@ chrome.runtime.onMessage.addListener(
       return
     }
 
-    if (message?.type === 'TWILLOT_CAPTURED_X_USER_LIST') {
+    if (message?.type === 'XMARK_CAPTURED_X_USER_LIST') {
       ingestCapturedUserList(message.url, message.json).catch((err) => {
         chrome.storage.local.set({
           [StorageKeys.Captured_Users_Debug]: {
@@ -70,7 +70,7 @@ chrome.runtime.onMessage.addListener(
         })
         console.error('Failed to ingest captured X user list', err)
       })
-    } else if (message?.type === 'TWILLOT_CAPTURED_TIMELINE') {
+    } else if (message?.type === 'XMARK_CAPTURED_TIMELINE') {
       ingestCapturedTimeline(
         message.operation,
         message.url,

@@ -2,7 +2,7 @@
 
 ## Overview
 
-The User Grid View feature adds a paginated, sortable, and configurable table to the Twillot Exporter Chrome extension for browsing synced Twitter/X user data (followers and following). It builds on the existing IndexedDB `users` table and the `StoredUser` type in `packages/utils/db/users.ts`.
+The User Grid View feature adds a paginated, sortable, and configurable table to the XMark Exporter Chrome extension for browsing synced Twitter/X user data (followers and following). It builds on the existing IndexedDB `users` table and the `StoredUser` type in `packages/utils/db/users.ts`.
 
 The feature introduces a new route/page within the exporter's options UI that renders a data grid with:
 - Column visibility configuration persisted via Chrome Storage API

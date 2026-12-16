@@ -1,6 +1,6 @@
 # Product Overview
 
-Twillot is a suite of Chrome extensions for X/Twitter power users. The core value proposition is syncing, searching, organizing, and exporting Twitter bookmarks — overcoming Twitter's native limitations (1000 bookmark cap, no keyword search, no backup, no timeline).
+XMark is a suite of Chrome extensions for X/Twitter power users. The core value proposition is syncing, searching, organizing, and exporting Twitter bookmarks — overcoming Twitter's native limitations (1000 bookmark cap, no keyword search, no backup, no timeline).
 
 ## Extensions
 
@@ -17,11 +17,11 @@ Twillot is a suite of Chrome extensions for X/Twitter power users. The core valu
 - Media file downloads from bookmarks
 - Folder management without Twitter Premium
 - Omnibox quick search (prefix: `tt`)
-- Agent access: local data mirror + `twillot` CLI and MCP server (search, stats, topic trends) for AI agents and scripts
+- Agent access: local data mirror + `xmark` CLI and MCP server (search, stats, topic trends) for AI agents and scripts
 
 ## Pricing
 
-Everything is free and unlimited. There is no license server, membership tier, or Twillot backend — all data stays in the browser, and the only outbound calls are to X, the user's own LLM provider, the user's Obsidian, and the user's own webhook.
+Everything is free and unlimited. There is no license server, membership tier, or XMark backend — all data stays in the browser, and the only outbound calls are to X, the user's own LLM provider, the user's Obsidian, and the user's own webhook.
 
 ## License
 

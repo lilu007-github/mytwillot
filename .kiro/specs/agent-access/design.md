@@ -10,13 +10,13 @@ IndexedDB (posts/folders/tags, owner-scoped)
        separate key from the Obsidian vault handle)
   └─ <mirror folder>/ index.json, README.md, accounts/<owner_id>/*
        └─ packages/cli (Node, read-only)
-            data.ts   locate + load (config ~/.config/twillot/config.json)
+            data.ts   locate + load (config ~/.config/xmark/config.json)
             query.ts  filters, query language, dedupe, sort, paging
             trends.ts stats, per-period terms (Intl.Segmenter: zh + en),
                       hashtags, authors, rising terms
             cli.ts    commands (node:util parseArgs)
             sqlite.ts derived SQLite index (FTS5 + read-only SQL),
-                      ~/.cache/twillot/<dir hash>/<owner_id>.sqlite
+                      ~/.cache/xmark/<dir hash>/<owner_id>.sqlite
             mcp.ts    @modelcontextprotocol/sdk stdio server
 ```
 

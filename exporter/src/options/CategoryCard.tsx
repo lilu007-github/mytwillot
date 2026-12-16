@@ -78,9 +78,9 @@ const exportByCategory = async (format: 'csv' | 'json', category: Category) => {
       new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
   )
   if (format === 'json') {
-    exportData(json, 'JSON', `twillot-export-${category}.json`)
+    exportData(json, 'JSON', `xmark-export-${category}.json`)
   } else if (format === 'csv') {
-    exportData(json, 'CSV', `twillot-export-${category}.csv`)
+    exportData(json, 'CSV', `xmark-export-${category}.csv`)
   }
 }
 
@@ -141,7 +141,7 @@ export default function CategoryCard(props: CategoryCardProps) {
           }
         >
           <p class="text-muted-foreground w-full text-center text-sm">
-            Export bookmarks from the Twillot Bookmarks extension.
+            Export bookmarks from the XMark extension.
           </p>
         </Show>
       </CardFooter>

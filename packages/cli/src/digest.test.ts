@@ -59,7 +59,7 @@ function mirror() {
 }
 
 function fakeClaude(script: string) {
-  const dir = mkdtempSync(join(tmpdir(), 'twillot-claude-'))
+  const dir = mkdtempSync(join(tmpdir(), 'xmark-claude-'))
   const bin = join(dir, 'claude')
   writeFileSync(bin, `#!/bin/sh\n${script}\n`)
   chmodSync(bin, 0o755)
@@ -116,7 +116,7 @@ describe('runDigest', () => {
       model: 'sonnet',
     })
     expect(res).toMatchObject({ llm: true, note: undefined })
-    expect(res.file).toBe(join(out, 'twillot-digest-2026-03-15.md'))
+    expect(res.file).toBe(join(out, 'xmark-digest-2026-03-15.md'))
     const saved = readFileSync(res.file!, 'utf8')
     expect(saved.startsWith('# 周报\n\n---\n\n<details>')).toBe(true)
     expect(saved).toContain('# Reading report')
@@ -146,9 +146,9 @@ describe('runDigest', () => {
 
 describe('schedule files', () => {
   const opts = {
-    script: '/repo/packages/cli/dist/twillot.mjs',
+    script: '/repo/packages/cli/dist/xmark.mjs',
     node: '/opt/node/bin/node',
-    dataDir: '/Users/a/twillot-mirror',
+    dataDir: '/Users/a/xmark-mirror',
     out: '/Users/a/Vault/Digests & Notes',
     claude: '/Users/a/.local/bin/claude',
     weekday: 0,
@@ -158,7 +158,7 @@ describe('schedule files', () => {
 
   it('writes a launchd job with PATH for node and claude', () => {
     const plist = launchdPlist(opts, '/Users/a/Library/Logs/x.log')
-    expect(plist).toContain('<string>com.twillot.digest</string>')
+    expect(plist).toContain('<string>com.xmark.digest</string>')
     expect(plist).toContain('<string>digest</string>')
     expect(plist).toContain(
       '<string>/Users/a/Vault/Digests &amp; Notes</string>',
@@ -170,7 +170,7 @@ describe('schedule files', () => {
 
   it('prints a quoted cron line elsewhere', () => {
     expect(cronLine(opts)).toBe(
-      "0 8 * * 0 '/opt/node/bin/node' '/repo/packages/cli/dist/twillot.mjs' 'digest' '--data' '/Users/a/twillot-mirror' '--out' '/Users/a/Vault/Digests & Notes' '--since' '7d'",
+      "0 8 * * 0 '/opt/node/bin/node' '/repo/packages/cli/dist/xmark.mjs' 'digest' '--data' '/Users/a/xmark-mirror' '--out' '/Users/a/Vault/Digests & Notes' '--since' '7d'",
     )
   })
 })

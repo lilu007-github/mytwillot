@@ -137,7 +137,7 @@ export const X_DOMAIN = 'x.com'
 export const Host = `https://${X_DOMAIN}`
 
 export enum ActionPage {
-  AUTHENTICATE = `${Host}/i/bookmarks?twillot=reauth`,
+  AUTHENTICATE = `${Host}/i/bookmarks?xmark=reauth`,
 }
 
 interface ErrorResponse {

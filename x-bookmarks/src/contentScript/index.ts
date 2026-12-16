@@ -2,14 +2,14 @@ import { parseTwidCookie } from 'utils/cookie-parser'
 import { detectAndSetActiveAccount } from 'utils/account-manager'
 import { StorageKeys } from 'utils/storage'
 
-const CAPTURE_SOURCE = 'twillot:x-graphql-response'
+const CAPTURE_SOURCE = 'xmark:x-graphql-response'
 const USER_OPERATIONS = new Set([
   'Followers',
   'Following',
   'BlueVerifiedFollowers',
 ])
 
-document.documentElement.dataset.twillotCaptureBridge = 'loading'
+document.documentElement.dataset.xmarkCaptureBridge = 'loading'
 setCaptureDebug('content-script-loaded')
 injectCaptureScript()
 
@@ -43,13 +43,13 @@ function forwardCaptured(operation: string, url: string, json: unknown) {
   // timeline that maps to a category (bookmarks/likes/posts/replies/media).
   if (USER_OPERATIONS.has(operation)) {
     chrome.runtime.sendMessage({
-      type: 'TWILLOT_CAPTURED_X_USER_LIST',
+      type: 'XMARK_CAPTURED_X_USER_LIST',
       url,
       json,
     })
   } else {
     chrome.runtime.sendMessage({
-      type: 'TWILLOT_CAPTURED_TIMELINE',
+      type: 'XMARK_CAPTURED_TIMELINE',
       operation,
       url,
       json,
@@ -62,12 +62,12 @@ function injectCaptureScript() {
   script.src = chrome.runtime.getURL('captureGraphql.js')
   script.async = false
   script.onload = () => {
-    document.documentElement.dataset.twillotCaptureBridge = 'loaded'
+    document.documentElement.dataset.xmarkCaptureBridge = 'loaded'
     setCaptureDebug('capture-script-loaded', script.src)
     script.remove()
   }
   script.onerror = () => {
-    document.documentElement.dataset.twillotCaptureBridge = 'error'
+    document.documentElement.dataset.xmarkCaptureBridge = 'error'
     setCaptureDebug('capture-script-error', script.src)
   }
   ;(document.head || document.documentElement).appendChild(script)

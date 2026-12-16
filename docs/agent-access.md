@@ -3,7 +3,7 @@
 扩展的数据存在 Chrome 的 IndexedDB 里，浏览器之外的程序读不到。Agent 访问功能分三层：
 
 1. **扩展**把数据镜像成普通文件，写到你选的本地文件夹。
-2. **`twillot` 命令行**读取这个文件夹，可以搜索、统计、分析趋势。
+2. **`xmark` 命令行**读取这个文件夹，可以搜索、统计、分析趋势。
 3. **MCP 服务**让 Claude Code / Claude Desktop 直接调用这些能力，用中文提问即可。
 
 全部在本机完成，数据不会离开你的电脑（只有你主动让 Claude 总结时，相关内容才会发给 Claude）。Agent 不能直接改你的数据：它提出的整理方案要你在扩展里逐条确认后才会生效。
@@ -16,10 +16,10 @@
    cd x-bookmarks && pnpm build
    ```
 
-   打开 `chrome://extensions`，在 Twillot 扩展上点"重新加载"。
+   打开 `chrome://extensions`，在 XMark 扩展上点"重新加载"。
 
 2. 打开扩展的设置页，进入 **Export**，滚到 **Agent access (CLI / MCP)**。
-3. 点 **Choose mirror folder**，选一个文件夹（比如新建 `~/twillot-mirror`）。Chrome 询问写入权限时选"允许"；如果有"每次访问都允许"，选它，以后才能自动刷新。
+3. 点 **Choose mirror folder**，选一个文件夹（比如新建 `~/xmark-mirror`）。Chrome 询问写入权限时选"允许"；如果有"每次访问都允许"，选它，以后才能自动刷新。
 4. 选好后会立即写入一次，页面显示 "Last mirrored … N items" 就说明成功了。
 
 之后只要扩展设置页开着，镜像会在页面打开时和每 15 分钟自动刷新一次。点 **Mirror now** 可以立刻刷新。
@@ -29,11 +29,11 @@
 在仓库根目录执行：
 
 ```bash
-pnpm install && pnpm --filter twillot-cli build
-node packages/cli/dist/twillot.mjs init ~/twillot-mirror
+pnpm install && pnpm --filter xmark-cli build
+node packages/cli/dist/xmark.mjs init ~/xmark-mirror
 ```
 
-`init` 输出 "Found 1 mirrored account" 就对了。想直接敲 `twillot` 而不写完整路径，可以再执行：
+`init` 输出 "Found 1 mirrored account" 就对了。想直接敲 `xmark` 而不写完整路径，可以再执行：
 
 ```bash
 cd packages/cli && pnpm link --global
@@ -42,16 +42,16 @@ cd packages/cli && pnpm link --global
 ### 常用命令
 
 ```bash
-twillot search "AI agent" --since 30d       # 搜最近 30 天
-twillot search '"向量数据库" -广告 from:simonw' # 短语、排除词、指定作者
-twillot search --folder AI -f md            # AI 文件夹（含子文件夹）全文，Markdown 格式
-twillot search --unsorted --category bookmarks  # 还没分类的书签
-twillot show 1811044379643293932            # 看某条推文的完整内容和整个对话串
-twillot trends --period month --since 6m    # 近半年每月关注的话题和上升词
-twillot stats                               # 总量、常收藏的作者、文件夹分布
-twillot folders                             # 文件夹及条数
-twillot sql "select author, count(*) n from tweets group by 1 order by 2 desc limit 10"
-twillot sql --schema                        # 能查哪些表和字段
+xmark search "AI agent" --since 30d       # 搜最近 30 天
+xmark search '"向量数据库" -广告 from:simonw' # 短语、排除词、指定作者
+xmark search --folder AI -f md            # AI 文件夹（含子文件夹）全文，Markdown 格式
+xmark search --unsorted --category bookmarks  # 还没分类的书签
+xmark show 1811044379643293932            # 看某条推文的完整内容和整个对话串
+xmark trends --period month --since 6m    # 近半年每月关注的话题和上升词
+xmark stats                               # 总量、常收藏的作者、文件夹分布
+xmark folders                             # 文件夹及条数
+xmark sql "select author, count(*) n from tweets group by 1 order by 2 desc limit 10"
+xmark sql --schema                        # 能查哪些表和字段
 ```
 
 **通用筛选参数**
@@ -70,14 +70,14 @@ twillot sql --schema                        # 能查哪些表和字段
 
 **多账号**：用 `--account <用户名>` 切换账号，默认是最近一次镜像的账号。
 
-完整用法见 `twillot --help`。
+完整用法见 `xmark --help`。
 
 ### 全文索引和 SQL
 
-第一次搜索时，CLI 会从镜像自动生成一个本地 SQLite 索引，放在 `~/.cache/twillot/`；镜像有更新时会自动重建。它带来两样东西：
+第一次搜索时，CLI 会从镜像自动生成一个本地 SQLite 索引，放在 `~/.cache/xmark/`；镜像有更新时会自动重建。它带来两样东西：
 
 - **更准的搜索**：按词匹配，并用 bm25 算法排序相关度；中文会先分词再建索引。"rust" 也能匹配到 "rustacean"。索引没命中、但原文里包含查询字符串的结果也不会漏，会排在后面。
-- **SQL 查询**：`twillot sql` 可以对数据跑任意只读 SQL，适合预设命令覆盖不到的分析。写操作会被拒绝。
+- **SQL 查询**：`xmark sql` 可以对数据跑任意只读 SQL，适合预设命令覆盖不到的分析。写操作会被拒绝。
 
 全文检索要配合 `fts_query()`，它会按和索引相同的方式给中英文分词：
 
@@ -88,7 +88,7 @@ WHERE tweets_fts MATCH fts_query('agent 记忆')
 ORDER BY bm25(tweets_fts) LIMIT 20
 ```
 
-`twillot index` 查看索引位置和条数，`twillot index --rebuild` 强制重建。需要 Node 22.13 或更新版本（用的是 Node 内置的 SQLite）；版本太旧时搜索会自动退回逐条扫描，`sql` 命令会提示升级。
+`xmark index` 查看索引位置和条数，`xmark index --rebuild` 强制重建。需要 Node 22.13 或更新版本（用的是 Node 内置的 SQLite）；版本太旧时搜索会自动退回逐条扫描，`sql` 命令会提示升级。
 
 ### 整理方案：agent 提建议，你来确认
 
@@ -101,8 +101,8 @@ Agent 不会直接改你的书签。它把"移到哪个文件夹、加减哪些�
 命令行也能提交方案：
 
 ```bash
-twillot propose plan.json     # 或者用 - 从标准输入读
-twillot proposals             # 还没处理的方案
+xmark propose plan.json     # 或者用 - 从标准输入读
+xmark proposals             # 还没处理的方案
 ```
 
 `plan.json` 的格式：
@@ -120,15 +120,15 @@ twillot proposals             # 还没处理的方案
 
 ### 每周阅读周报
 
-`twillot report` 不调用 AI，直接列出这段时间（默认最近 7 天）收藏和点赞的内容，以及高频词、作者、文件夹和"上升词"。上升词是跟之前同样长度的几个时期比较出来的。
+`xmark report` 不调用 AI，直接列出这段时间（默认最近 7 天）收藏和点赞的内容，以及高频词、作者、文件夹和"上升词"。上升词是跟之前同样长度的几个时期比较出来的。
 
-`twillot digest` 把这份报告交给本机的 `claude -p`，写成一份中文周报，包括本期主题、新动向和值得深读的内容，附原帖链接：
+`xmark digest` 把这份报告交给本机的 `claude -p`，写成一份中文周报，包括本期主题、新动向和值得深读的内容，附原帖链接：
 
 ```bash
-twillot report                                   # 纯报告，不用 AI
-twillot digest                                   # AI 周报，直接输出
-twillot digest --out ~/Obsidian/Twillot周报      # 存成 twillot-digest-日期.md
-twillot digest --since 1m --model sonnet         # 最近一个月，指定模型
+xmark report                                   # 纯报告，不用 AI
+xmark digest                                   # AI 周报，直接输出
+xmark digest --out ~/Obsidian/XMark周报      # 存成 xmark-digest-日期.md
+xmark digest --since 1m --model sonnet         # 最近一个月，指定模型
 ```
 
 调用 Claude 时不开放任何工具，也不加载 MCP 服务，它只能看到这份报告。没装 `claude` 或调用失败时，会退回写纯报告。
@@ -136,26 +136,28 @@ twillot digest --since 1m --model sonnet         # 最近一个月，指定模�
 **每周自动生成**（macOS）：
 
 ```bash
-twillot digest --schedule --out ~/Obsidian/Twillot周报           # 每周一 9:00
-twillot digest --schedule --out ~/Obsidian/Twillot周报 --weekday 5 --hour 18  # 每周五 18:00
-twillot digest --unschedule                                      # 取消
+xmark digest --schedule --out ~/Obsidian/XMark周报           # 每周一 9:00
+xmark digest --schedule --out ~/Obsidian/XMark周报 --weekday 5 --hour 18  # 每周五 18:00
+xmark digest --unschedule                                      # 取消
 ```
 
-`--schedule` 会注册一个 launchd 任务（`~/Library/LaunchAgents/com.twillot.digest.plist`），日志写在 `~/Library/Logs/twillot-digest.log`。电脑在设定时间处于睡眠状态的话，会在唤醒后补跑；关机则跳过这一次。其他系统上，这个命令会打印一行 crontab，自己加进去即可。
+`--schedule` 会注册一个 launchd 任务（`~/Library/LaunchAgents/com.xmark.digest.plist`），日志写在 `~/Library/Logs/xmark-digest.log`。电脑在设定时间处于睡眠状态的话，会在唤醒后补跑；关机则跳过这一次。其他系统上，这个命令会打印一行 crontab，自己加进去即可。
 
 注意：
 - 周报基于镜像。想让它包含最新收藏，生成之前扩展设置页要开过，镜像才是新的。
 - 时间按推文的发布时间算，不是你收藏的时间。收藏一条很早以前的推文，它不会出现在本周的周报里。
+
+> **旧名 twillot**：命令行和 MCP 已改名为 `xmark`。旧的 `init` 配置和 `$TWILLOT_DATA` 仍然有效；以前注册过 `twillot` MCP 的，先 `claude mcp remove twillot` 再按下面添加。
 
 ## 第三步：接入 Claude（只做一次）
 
 ### Claude Code
 
 ```bash
-claude mcp add --scope user twillot -- node /绝对路径/mytwillot-1/packages/cli/dist/twillot.mjs mcp
+claude mcp add --scope user xmark -- node /绝对路径/mytwillot-1/packages/cli/dist/xmark.mjs mcp
 ```
 
-`--scope user` 表示在任何目录下启动 Claude Code 都能用。加完后重启 Claude Code，输入 `/mcp`，看到 twillot 显示已连接就成功了。
+`--scope user` 表示在任何目录下启动 Claude Code 都能用。加完后重启 Claude Code，输入 `/mcp`，看到 xmark 显示已连接就成功了。
 
 ### Claude Desktop
 
@@ -164,9 +166,9 @@ claude mcp add --scope user twillot -- node /绝对路径/mytwillot-1/packages/c
 ```json
 {
   "mcpServers": {
-    "twillot": {
+    "xmark": {
       "command": "node",
-      "args": ["/绝对路径/mytwillot-1/packages/cli/dist/twillot.mjs", "mcp"]
+      "args": ["/绝对路径/mytwillot-1/packages/cli/dist/xmark.mjs", "mcp"]
     }
   }
 }
@@ -187,7 +189,7 @@ claude mcp add --scope user twillot -- node /绝对路径/mytwillot-1/packages/c
 | 工具 | 作用 |
 | --- | --- |
 | `mirror_info` | 有哪些账号、上次镜像时间、条数、待处理的整理方案，用来判断数据新不新 |
-| `search_tweets` | 搜索，查询语法和筛选参数同 `twillot search` |
+| `search_tweets` | 搜索，查询语法和筛选参数同 `xmark search` |
 | `get_tweets` | 按 ID 或链接取完整内容（对话串、引用推文、媒体、互动数据） |
 | `list_folders`、`list_tags` | 文件夹、标签及条数 |
 | `stats` | 按类型、月份统计，常收藏的作者、文件夹、标签 |
@@ -208,7 +210,7 @@ claude mcp add --scope user twillot -- node /绝对路径/mytwillot-1/packages/c
 镜像是普通文件，不用 CLI 也能读：
 
 ```
-~/twillot-mirror/
+~/xmark-mirror/
 ├── README.md                     字段说明
 ├── index.json                    已镜像的账号列表
 └── accounts/<用户ID>/
@@ -222,8 +224,8 @@ claude mcp add --scope user twillot -- node /绝对路径/mytwillot-1/packages/c
 例如用 `jq` 或 DuckDB：
 
 ```bash
-jq -r 'select(.folder=="AI") | .url' ~/twillot-mirror/accounts/*/tweets.jsonl
-duckdb -c "select author.screen_name, count(*) from '$HOME/twillot-mirror/accounts/*/tweets.jsonl' group by 1 order by 2 desc limit 10"
+jq -r 'select(.folder=="AI") | .url' ~/xmark-mirror/accounts/*/tweets.jsonl
+duckdb -c "select author.screen_name, count(*) from '$HOME/xmark-mirror/accounts/*/tweets.jsonl' group by 1 order by 2 desc limit 10"
 ```
 
 数据格式定义在 `packages/utils/agent-mirror.ts`（`AGENT_MIRROR_SCHEMA`）。

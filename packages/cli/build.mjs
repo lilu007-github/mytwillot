@@ -3,7 +3,7 @@
 import { build } from 'esbuild'
 import { chmodSync } from 'node:fs'
 
-const outfile = 'dist/twillot.mjs'
+const outfile = 'dist/xmark.mjs'
 await build({
   entryPoints: ['src/bin.ts'],
   outfile,

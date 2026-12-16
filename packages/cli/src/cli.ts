@@ -26,7 +26,7 @@ import {
   openIndex,
   requireIndex,
   SCHEMA_DOC,
-  type TwillotIndex,
+  type XMarkIndex,
 } from './sqlite'
 import { stats, trends, type Period } from './trends'
 import { listProposals, writeProposal } from './proposals'
@@ -35,9 +35,9 @@ import { runMcpServer } from './mcp'
 
 export const VERSION = '0.1.0'
 
-const HELP = `twillot — query your Twillot bookmarks mirror
+const HELP = `xmark — query your XMark bookmarks mirror
 
-Usage: twillot <command> [options]
+Usage: xmark <command> [options]
 
 Commands:
   init <dir>            Remember the mirror folder chosen in the extension
@@ -78,7 +78,7 @@ report:   --since (7d)  --category (bookmarks+likes; all = everything)
 digest:   report options, --out <dir>  --no-llm  --model <m>  --claude <path>
           --schedule [--weekday 0-6 (1=Mon)] [--hour 0-23 (9)]  --unschedule
 Output:   --format text|md|json  (--json = --format json)
-Global:   --data <dir> (or $TWILLOT_DATA)  --account <screen_name|id>
+Global:   --data <dir> (or $XMARK_DATA)  --account <screen_name|id>
           -h, --help  -v, --version`
 
 const OPTIONS = {
@@ -174,7 +174,7 @@ export async function run(argv: string[]): Promise<string | null> {
   }
 
   if (command === 'init') {
-    if (!args[0]) throw new UsageError('Usage: twillot init <mirror folder>')
+    if (!args[0]) throw new UsageError('Usage: xmark init <mirror folder>')
     const dir = saveDataDir(args[0])
     let note = ''
     try {
@@ -232,7 +232,7 @@ export async function run(argv: string[]): Promise<string | null> {
       return `${tweetsText(res.items, o.full)}\n\n${shown} of ${res.total}`.trim()
     }
     case 'show': {
-      if (!args.length) throw new UsageError('Usage: twillot show <id|url>...')
+      if (!args.length) throw new UsageError('Usage: xmark show <id|url>...')
       const items = getTweets(ds.tweets, args)
       if (format === 'json') return json(items)
       if (format === 'md') return tweetsMarkdown(items)
@@ -296,7 +296,7 @@ export async function run(argv: string[]): Promise<string | null> {
       if (o.schema) return SCHEMA_DOC
       const query = args.join(' ').trim()
       if (!query) {
-        throw new UsageError('Usage: twillot sql "<SELECT ...>"  (or --schema)')
+        throw new UsageError('Usage: xmark sql "<SELECT ...>"  (or --schema)')
       }
       const index = requireIndex(ds)
       try {
@@ -376,7 +376,7 @@ export async function run(argv: string[]): Promise<string | null> {
         model: o.model,
         claude: o.claude,
       })
-      if (res.note) process.stderr.write(`twillot: ${res.note}\n`)
+      if (res.note) process.stderr.write(`xmark: ${res.note}\n`)
       return res.file
         ? `Wrote ${res.llm ? 'AI digest' : 'report'}: ${res.file}`
         : res.text.trimEnd()
@@ -384,7 +384,7 @@ export async function run(argv: string[]): Promise<string | null> {
     case 'propose': {
       if (!args[0]) {
         throw new UsageError(
-          'Usage: twillot propose <proposal.json | ->  (see packages/cli/README.md)',
+          'Usage: xmark propose <proposal.json | ->  (see packages/cli/README.md)',
         )
       }
       let input: unknown
@@ -414,7 +414,7 @@ export async function run(argv: string[]): Promise<string | null> {
         .join('\n')
     }
     default:
-      throw new UsageError(`Unknown command "${command}". Run twillot --help.`)
+      throw new UsageError(`Unknown command "${command}". Run xmark --help.`)
   }
 }
 
@@ -426,12 +426,12 @@ function reportCategories(category?: string) {
 }
 
 /** The search index, or null (with a note) if it can't be built here. */
-function tryIndex(ds: Dataset): TwillotIndex | null {
+function tryIndex(ds: Dataset): XMarkIndex | null {
   try {
     return openIndex(ds)
   } catch (err) {
     process.stderr.write(
-      `twillot: search index unavailable (${(err as Error).message}); scanning instead\n`,
+      `xmark: search index unavailable (${(err as Error).message}); scanning instead\n`,
     )
     return null
   }
@@ -447,7 +447,7 @@ export async function main(argv = process.argv.slice(2)) {
       e instanceof UsageError ||
       e instanceof ProposalError ||
       e.code?.startsWith('ERR_PARSE_ARGS')
-    process.stderr.write(`twillot: ${e.message}\n`)
+    process.stderr.write(`xmark: ${e.message}\n`)
     process.exitCode = usage ? 2 : 1
   }
 }

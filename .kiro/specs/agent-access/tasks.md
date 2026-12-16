@@ -21,7 +21,7 @@
   - [x] 3.2 Query language, filters, dedupe, sort, paging (`query.ts`) — _Req 2.2, 2.4_
   - [x] 3.3 Stats and trends (`trends.ts`) — _Req 2.3_
   - [x] 3.4 Commands and output formats (`cli.ts`, `format.ts`) — _Req 2.3, 2.5_
-  - [x] 3.5 esbuild bundle → `dist/twillot.mjs`
+  - [x] 3.5 esbuild bundle → `dist/xmark.mjs`
 
 - [x] 4. MCP server (`mcp.ts`) — tools, prompts, reload on change — _Req 3.1–3.4_
 
@@ -33,7 +33,7 @@
     (atomic rename), tables + FTS5 with Intl.Segmenter pre-segmentation,
     `fts_query()` SQL function, read-only `sql()` with row cap
   - [x] 6.2 FTS ranking in `searchTweets` (bm25 hits first, substring fallback)
-  - [x] 6.3 `twillot sql` / `twillot index`; MCP `query_sql` with schema in
+  - [x] 6.3 `xmark sql` / `xmark index`; MCP `query_sql` with schema in
     its description
   - [x] 6.4 Tests (index, ranking, read-only, CLI, MCP); docs
 
@@ -47,7 +47,7 @@
 - [x] 8. Digest — _Req 6_
   - [x] 8.1 `digest.ts`: `buildReport` (window vs earlier windows), `runDigest`
     via `claude -p` with fallback, launchd plist / cron line
-  - [x] 8.2 `twillot report` / `twillot digest [--out] [--schedule]`; tests;
+  - [x] 8.2 `xmark report` / `xmark digest [--out] [--schedule]`; tests;
     docs
 
 ## Later

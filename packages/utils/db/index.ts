@@ -5,6 +5,7 @@ import { getPostId } from './tweets'
 
 export const DB_VERSION = 24
 
+// Kept from the original Twillot code: renaming would orphan existing data.
 export const DB_NAME = 'twillot'
 
 export const TWEETS_TABLE_NAME = 'tweets'

@@ -52,7 +52,7 @@ export default function Settings() {
         <p class="mb-4 text-sm text-gray-500 dark:text-gray-400">
           Use your own LLM API key to auto-sort bookmarks into folders. Your key
           is stored locally in the extension and sent directly to your chosen
-          provider — never to Twillot's servers.
+          provider — never to any third-party server.
         </p>
 
         <form onSubmit={save} class="space-y-4">

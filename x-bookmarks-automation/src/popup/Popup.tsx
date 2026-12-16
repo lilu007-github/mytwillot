@@ -77,7 +77,7 @@ export default function App() {
   return (
     <Card class="m-4 w-96 text-sm">
       <CardHeader>
-        <CardTitle>Twillot Automation for X Bookmarks</CardTitle>
+        <CardTitle>XMark Automation for X</CardTitle>
         <CardDescription class="text-xs">
           X Engagement and Content Management in One Click!
         </CardDescription>

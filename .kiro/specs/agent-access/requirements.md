@@ -31,8 +31,8 @@ local folder I choose, so tools outside the browser can read them.
 **User Story:** As a user, I want to search and analyze my saved tweets from
 the terminal.
 
-1. `twillot init <dir>` SHALL remember the mirror folder; `--data` and
-   `$TWILLOT_DATA` SHALL override it.
+1. `xmark init <dir>` SHALL remember the mirror folder; `--data` and
+   `$XMARK_DATA` SHALL override it.
 2. `search` SHALL support terms (all must match), "phrases", `-exclusions`,
    `from:`, `since:`/`until:`, and filters for category, folder (with
    subfolders), unsorted, tag, untagged, author, date range and content type;
@@ -49,7 +49,7 @@ the terminal.
 **User Story:** As a user, I want Claude Code / Claude Desktop to query my
 saved tweets directly.
 
-1. `twillot mcp` SHALL serve stdio MCP with read-only tools: `mirror_info`,
+1. `xmark mcp` SHALL serve stdio MCP with read-only tools: `mirror_info`,
    `search_tweets`, `get_tweets`, `list_folders`, `list_tags`, `stats`, `trends`.
 2. It SHALL pick up a refreshed mirror without restarting.
 3. It SHALL offer `digest` and `organize` prompts.
@@ -64,7 +64,7 @@ ad-hoc analytical questions, so agents aren't limited to the preset tools.
    mirror folder, and rebuild it when the mirror changes.
 2. Search SHALL rank full-text hits (Chinese segmented, prefix-matched) by
    bm25 and still return substring-only matches after them.
-3. `twillot sql` and the `query_sql` MCP tool SHALL run read-only SQL over the
+3. `xmark sql` and the `query_sql` MCP tool SHALL run read-only SQL over the
    index; writes SHALL be rejected; results SHALL be row-capped.
 4. Without Node's built-in SQLite, search SHALL fall back to scanning and SQL
    SHALL explain the Node version requirement.
@@ -74,7 +74,7 @@ ad-hoc analytical questions, so agents aren't limited to the preset tools.
 **User Story:** As a user, I want an agent's organizing suggestions applied
 without retyping them, but never without my say.
 
-1. Agents SHALL only queue proposals (`twillot propose`, MCP
+1. Agents SHALL only queue proposals (`xmark propose`, MCP
    `propose_changes`) as files in the mirror folder; the CLI SHALL NOT modify
    extension data.
 2. Proposals SHALL be validated against the mirror (known tweets, folder moves
@@ -89,12 +89,12 @@ without retyping them, but never without my say.
 **User Story:** As a user tracking trends, I want a weekly written digest of
 what I saved, delivered into my notes without asking each time.
 
-1. `twillot report` SHALL summarize a window (default 7 days, bookmarks +
+1. `xmark report` SHALL summarize a window (default 7 days, bookmarks +
    likes): items, top terms/hashtags/authors/folders, and terms rising against
    earlier windows of the same length — no AI.
-2. `twillot digest` SHALL send only that report to `claude -p` (no tools, no
+2. `xmark digest` SHALL send only that report to `claude -p` (no tools, no
    MCP servers) and fall back to the plain report when Claude is missing or
    fails; `--out` SHALL save a dated Markdown file.
-3. `twillot digest --schedule` SHALL install a weekly job (launchd on macOS,
+3. `xmark digest --schedule` SHALL install a weekly job (launchd on macOS,
    a printed crontab line elsewhere); `--unschedule` SHALL remove it.
 

@@ -51,7 +51,7 @@ export function writeMirror(
     now?: Date
   }[],
 ): string {
-  const dir = mkdtempSync(join(tmpdir(), 'twillot-mirror-'))
+  const dir = mkdtempSync(join(tmpdir(), 'xmark-mirror-'))
   let index: unknown = null
   for (const a of accounts) {
     const { meta, files } = buildAccountSnapshot({

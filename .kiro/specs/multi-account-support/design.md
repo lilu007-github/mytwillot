@@ -2,13 +2,13 @@
 
 ## Overview
 
-This design adds multi-account support to the Twillot Chrome extension suite so that each X/Twitter account has its own isolated data context. The system detects the active account from the browser's `twid` cookie, maintains a registry of known accounts, partitions all data (IndexedDB records and Chrome Storage entries) by owner ID, and triggers a full bookmark sync on account switch.
+This design adds multi-account support to the XMark Chrome extension suite so that each X/Twitter account has its own isolated data context. The system detects the active account from the browser's `twid` cookie, maintains a registry of known accounts, partitions all data (IndexedDB records and Chrome Storage entries) by owner ID, and triggers a full bookmark sync on account switch.
 
 The existing codebase already uses `owner_id` as a partition key in IndexedDB and namespaces Chrome Storage keys with `user:{user_id}:`. This design formalizes those patterns, adds an Account Registry, introduces an Account Manager module, and wires up the UI to reflect the active account.
 
 ### Design Decisions
 
-1. **Single IndexedDB database, partitioned by `owner_id`** — Rather than creating a separate database per account, we keep the existing single `twillot` database and rely on the `owner_id` index for isolation. This avoids schema duplication and simplifies migrations.
+1. **Single IndexedDB database, partitioned by `owner_id`** — Rather than creating a separate database per account, we keep the existing single `twillot` database (name kept from the original project) and rely on the `owner_id` index for isolation. This avoids schema duplication and simplifies migrations.
 
 2. **Account Registry in Chrome Storage** — The registry is lightweight metadata (max 20 entries) and needs to be accessible from all extension contexts without opening IndexedDB. Chrome Storage local area is the right fit.
 

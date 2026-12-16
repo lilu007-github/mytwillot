@@ -1,5 +1,5 @@
 {
-  "author": "twillot@outlook.com",
+  "author": "",
   "dependencies": {
     "@solidjs/router": "^0.13.2",
     "solid-js": "^1.8.1",
@@ -8,7 +8,7 @@
   },
   "description": "Search, organize and export your X/Twitter bookmarks",
   "devDependencies": {},
-  "displayName": "Twitter Bookmarks Search by Twillot",
+  "displayName": "XMark",
   "engines": {
     "node": ">=18.0.0"
   },

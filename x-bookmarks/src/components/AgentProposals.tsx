@@ -22,7 +22,7 @@ interface Review {
 const clip = (s: string, n: number) => (s.length > n ? s.slice(0, n) + '…' : s)
 
 /**
- * Folder / tag changes proposed by an agent (`twillot propose`, MCP
+ * Folder / tag changes proposed by an agent (`xmark propose`, MCP
  * `propose_changes`), queued in the mirror folder. The user reviews each
  * change and applies only the ones they tick.
  */

@@ -2,7 +2,7 @@
 
 ## Overview
 
-Implement a paginated, sortable, and configurable user data grid within the Twillot Exporter options page. The grid displays synced followers/following from IndexedDB with column visibility configuration (persisted via Chrome Storage), tri-state sorting, keyword search, batch selection, and bulk actions. Built with SolidJS, TailwindCSS, and Kobalte.
+Implement a paginated, sortable, and configurable user data grid within the XMark Exporter options page. The grid displays synced followers/following from IndexedDB with column visibility configuration (persisted via Chrome Storage), tri-state sorting, keyword search, batch selection, and bulk actions. Built with SolidJS, TailwindCSS, and Kobalte.
 
 ## Tasks
 

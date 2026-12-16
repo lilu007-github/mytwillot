@@ -1,5 +1,5 @@
 ;(function () {
-  const CAPTURE_SOURCE = 'twillot:x-graphql-response'
+  const CAPTURE_SOURCE = 'xmark:x-graphql-response'
 
   // GraphQL operations we passively capture from the X web app's own traffic.
   // This is how bookmarks beyond the 800 API cap, likes, and followers are
@@ -33,8 +33,8 @@
 
   function postCapturedResponse(url, operation, json) {
     const href = new URL(url, window.location.origin).href
-    window.__twillotCaptureStats = {
-      ...(window.__twillotCaptureStats || {}),
+    window.__xmarkCaptureStats = {
+      ...(window.__xmarkCaptureStats || {}),
       lastCapturedUrl: href,
       lastCapturedOp: operation,
       lastCapturedAt: Date.now(),
@@ -52,12 +52,12 @@
     )
   }
 
-  window.__twillotCaptureStats = {
+  window.__xmarkCaptureStats = {
     installedAt: Date.now(),
     fetchWrapped: false,
     xhrWrapped: false,
   }
-  document.documentElement.dataset.twillotCapturePage = 'loaded'
+  document.documentElement.dataset.xmarkCapturePage = 'loaded'
 
   const originalFetch = window.fetch.bind(window)
   window.fetch = async (...args) => {
@@ -83,7 +83,7 @@
 
     return response
   }
-  window.__twillotCaptureStats.fetchWrapped = true
+  window.__xmarkCaptureStats.fetchWrapped = true
 
   const originalOpen = XMLHttpRequest.prototype.open
   const originalSend = XMLHttpRequest.prototype.send
@@ -95,7 +95,7 @@
     username,
     password,
   ) {
-    this.__twillotUrl = url && url.toString()
+    this.__xmarkUrl = url && url.toString()
     return originalOpen.call(
       this,
       method,
@@ -108,7 +108,7 @@
 
   XMLHttpRequest.prototype.send = function (body) {
     this.addEventListener('load', function () {
-      const url = this.__twillotUrl || this.responseURL
+      const url = this.__xmarkUrl || this.responseURL
       if (!url || this.status < 200 || this.status >= 300) {
         return
       }
@@ -125,5 +125,5 @@
 
     return originalSend.call(this, body)
   }
-  window.__twillotCaptureStats.xhrWrapped = true
+  window.__xmarkCaptureStats.xhrWrapped = true
 })()

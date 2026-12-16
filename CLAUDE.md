@@ -4,15 +4,17 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
+**XMark** — a fork of [Twillot](https://github.com/twillot-app/twillot) (MPL-2.0), renamed. User-facing text, filenames, the CLI (`xmark`) and runtime message/capture identifiers use XMark; **persisted identifiers keep the old name** so existing data survives: IndexedDB `DB_NAME = 'twillot'`, `twillot_vault`, `twillot_category_backfilled_v23`. Don't rename those. The CLI still reads `$TWILLOT_DATA` and `~/.config/twillot/config.json` as fallbacks.
+
 A pnpm monorepo of Manifest V3 Chrome extensions for X/Twitter power users. Three extensions share code from `packages/utils/`:
 
 - **x-bookmarks** (main, active development): sync/search/organize/export bookmarks, AI tagging, folder management, follower/following grids. This is where nearly all work happens.
 - **exporter**: one-click data export (followers, bookmarks).
 - **x-bookmarks-automation**: engagement/content automation.
 - **multi-publish**: multi-store publishing tooling (not a workspace member).
-- **packages/cli** (`twillot-cli`): Node CLI + MCP server that lets AI agents query the user's data via a local file mirror, queue reviewed organizing proposals, and write periodic digests. See "Agent mirror" below; user guide in `docs/agent-access.md`.
+- **packages/cli** (`xmark-cli`): Node CLI + MCP server that lets AI agents query the user's data via a local file mirror, queue reviewed organizing proposals, and write periodic digests. See "Agent mirror" below; user guide in `docs/agent-access.md`.
 
-All data lives locally in the browser (IndexedDB + `chrome.storage.local`). There is **no Twillot backend** — AI classification calls the user's own LLM provider directly with the user's own API key. There are no license tiers or export limits; don't add calls to `*.twillot.com` or other third-party relays (automation webhooks post straight to the user's endpoint from the background worker).
+All data lives locally in the browser (IndexedDB + `chrome.storage.local`). There is **no XMark backend** — AI classification calls the user's own LLM provider directly with the user's own API key. There are no license tiers or export limits; don't add calls to `*.twillot.com` (the original project's backend) or other third-party relays (automation webhooks post straight to the user's endpoint from the background worker).
 
 ## Commands
 
@@ -56,7 +58,7 @@ Prettier enforced (`.prettierrc`): single quotes, **no semicolons**, 2-space ind
 The defining technique. Rather than issuing its own rate-limited Twitter API calls (and hitting the ~800-bookmark cap), the extension **passively intercepts the X web app's own GraphQL traffic** as the user browses:
 
 1. **Page world** — `x-bookmarks/public/captureGraphql.js` is injected at `document_start` and monkey-patches `window.fetch` and `XMLHttpRequest`. For whitelisted operations (`Bookmarks`, `Likes`, `UserTweets`, `UserTweetsAndReplies`, `UserMedia`, `Followers`, `Following`, `BlueVerifiedFollowers`) it clones the response and `postMessage`s the JSON to the content script. This file is plain JS in `public/` (a web-accessible resource), **not** bundled TS.
-2. **Content script** — `x-bookmarks/src/contentScript/index.ts` injects the page-world script, verifies `event.source === window` + origin, and forwards captures to the background via `chrome.runtime.sendMessage` (`TWILLOT_CAPTURED_TIMELINE` or `TWILLOT_CAPTURED_X_USER_LIST`).
+2. **Content script** — `x-bookmarks/src/contentScript/index.ts` injects the page-world script, verifies `event.source === window` + origin, and forwards captures to the background via `chrome.runtime.sendMessage` (`XMARK_CAPTURED_TIMELINE` or `XMARK_CAPTURED_X_USER_LIST`).
 3. **Background service worker** — `x-bookmarks/src/background/index.ts` validates the sender is a real `x.com` tab, parses payloads (`parseTimelineToRecords`, user parsers), and upserts into IndexedDB. It also uses `chrome.webRequest` to scrape live GraphQL **persisted-query IDs** and auth headers from the user's session (Twitter rotates these; hardcoded IDs eventually 404), so the extension's own direct API calls stay valid.
 
 There are **two ingestion paths**: passive capture (above, opportunistic while browsing) and an active fetch loop (`src/options/sync-bookmarks.ts`, driven from the options page, uses captured query IDs + auth headers). Both write to the same stores.
@@ -79,7 +81,7 @@ IndexedDB isn't readable outside the browser, so the options page mirrors the ac
 
 - **Format** — `packages/utils/agent-mirror.ts`: `AgentTweet`/`AgentFolder`/`AgentTag`/`AgentAccountMeta`/`AgentIndex`, `toAgentTweet`, `buildAccountSnapshot`, `mergeAgentIndex`, and `AGENT_README` (written into the mirror for agents). Layout: `index.json`, `README.md`, `accounts/<owner_id>/{tweets.jsonl,folders.json,tags.json,meta.json}`.
 - **Writer** — `x-bookmarks/src/libs/agent-mirror.ts` (+ `components/AgentMirror.tsx`; auto-refresh started from `options/Layout.tsx`). Reuses the File System Access helpers in `libs/vault.ts` with its own handle key.
-- **Reader** — `packages/cli/src`: `data.ts` (locate/load; `~/.config/twillot/config.json`), `query.ts` (query language, filters, dedupe, sort), `trends.ts` (stats, per-period terms via `Intl.Segmenter`, rising terms), `sqlite.ts` (derived SQLite index: FTS5 + read-only SQL), `proposals.ts` (queue proposals), `digest.ts` (`report` / `digest` / weekly launchd schedule), `cli.ts`, `mcp.ts`. Bundled by esbuild into `dist/twillot.mjs` with `utils` inlined; only `@modelcontextprotocol/sdk` and `zod` stay external.
+- **Reader** — `packages/cli/src`: `data.ts` (locate/load; `~/.config/xmark/config.json`), `query.ts` (query language, filters, dedupe, sort), `trends.ts` (stats, per-period terms via `Intl.Segmenter`, rising terms), `sqlite.ts` (derived SQLite index: FTS5 + read-only SQL), `proposals.ts` (queue proposals), `digest.ts` (`report` / `digest` / weekly launchd schedule), `cli.ts`, `mcp.ts`. Bundled by esbuild into `dist/xmark.mjs` with `utils` inlined; only `@modelcontextprotocol/sdk` and `zod` stay external.
 - **Proposals (write-back)** — `packages/utils/agent-proposals.ts` (format, `buildProposal`, `parseProposal`, `planProposal`, `requiredForSelection`); applied by `x-bookmarks/src/libs/agent-proposals.ts` + `components/AgentProposals.tsx` (Export page).
 
 Rules:
@@ -90,9 +92,9 @@ Rules:
 - Unchanged files are skipped by content hash; `meta.json`/`index.json` change every run on purpose (`exported_at` = freshness, surfaced by the `mirror_info` tool).
 - The CLI/MCP **never modifies the user's data**. The only write is a proposal file in `accounts/<owner_id>/proposals/` (`propose_changes`, annotated `readOnlyHint: false, destructiveHint: false`); the extension applies only the changes the user ticks, then deletes the file and re-mirrors. Keep it that way: no tool that edits IndexedDB-backed data without that review step. Every other MCP tool keeps `readOnlyHint`; when adding one, update the exact tool list in `mcp.test.ts`, the tool tables in both docs, and the matching CLI command if any.
 - Proposals reference tweets by `AgentTweet.id` and folders by leaf name (`Parent/Child` paths are resolved by `buildProposal`, which also adds missing folders parent-first). Folders apply to bookmark records only; tags to every stored copy of the tweet. Bump `AGENT_PROPOSAL_SCHEMA` on breaking format changes (the extension refuses newer ones).
-- `twillot digest` runs `claude -p` with `--tools "" --strict-mcp-config --no-session-persistence` and the report on stdin — the model sees only that report. Keep it tool-less; fall back to the plain report on failure.
+- `xmark digest` runs `claude -p` with `--tools "" --strict-mcp-config --no-session-persistence` and the report on stdin — the model sees only that report. Keep it tool-less; fall back to the plain report on failure.
 - Search across categories dedupes a tweet that is both bookmarked and liked (keeps the bookmark copy), except when a category filter is set. Trend counts are document frequency, not raw occurrences.
-- The SQLite index (`packages/cli/src/sqlite.ts`, Node's built-in `node:sqlite`, 22.13+) is a **derived cache** of the JSONL mirror in `~/.cache/twillot` — never write it from the extension, never treat it as the source of truth. It rebuilds when the mirror files' size/mtime change; bump `INDEX_VERSION` when the table layout or indexing changes, and keep `SCHEMA_DOC` (shown to agents in the `query_sql` description and `twillot sql --schema`) in sync with `DDL`. FTS text and queries are pre-segmented with `Intl.Segmenter` (`segmentText` / `ftsExpression` / SQL `fts_query()`) because FTS5's tokenizer can't split Chinese. SQL runs on a `readOnly` connection with `query_only`; keep it that way. Without `node:sqlite`, search must fall back to scanning.
+- The SQLite index (`packages/cli/src/sqlite.ts`, Node's built-in `node:sqlite`, 22.13+) is a **derived cache** of the JSONL mirror in `~/.cache/xmark` — never write it from the extension, never treat it as the source of truth. It rebuilds when the mirror files' size/mtime change; bump `INDEX_VERSION` when the table layout or indexing changes, and keep `SCHEMA_DOC` (shown to agents in the `query_sql` description and `xmark sql --schema`) in sync with `DDL`. FTS text and queries are pre-segmented with `Intl.Segmenter` (`segmentText` / `ftsExpression` / SQL `fts_query()`) because FTS5's tokenizer can't split Chinese. SQL runs on a `readOnly` connection with `query_only`; keep it that way. Without `node:sqlite`, search must fall back to scanning.
 - CLI tests build mirrors with the real writer code (`src/fixture.test-helper.ts` → `buildAccountSnapshot`); keep it that way so writer and reader can't drift. `strict` is on in `packages/cli/tsconfig.json`.
 
 ## Shared package (`packages/utils/`)

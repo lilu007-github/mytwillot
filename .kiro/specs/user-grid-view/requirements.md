@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The User Grid View feature provides a tabular/grid display of Twitter/X user data (followers, following) within the Twillot Exporter Chrome extension. Users can browse their synced user data in a configurable, sortable, and paginated table — without a DM (direct message) column. The grid supports column visibility customization, multi-field sorting, and pagination for efficient navigation of large user datasets stored in IndexedDB.
+The User Grid View feature provides a tabular/grid display of Twitter/X user data (followers, following) within the XMark Exporter Chrome extension. Users can browse their synced user data in a configurable, sortable, and paginated table — without a DM (direct message) column. The grid supports column visibility customization, multi-field sorting, and pagination for efficient navigation of large user datasets stored in IndexedDB.
 
 ## Glossary
 

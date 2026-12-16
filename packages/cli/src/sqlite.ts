@@ -2,7 +2,7 @@
  * SQLite index derived from the JSONL mirror: FTS5 full-text search with
  * bm25 ranking, and a read-only SQL surface for agents. It is a cache — the
  * mirror stays the source of truth — rebuilt whenever the mirror changes,
- * and stored outside the mirror folder (~/.cache/twillot by default).
+ * and stored outside the mirror folder (~/.cache/xmark by default).
  *
  * Uses Node's built-in node:sqlite (Node 22.13+). When it is unavailable,
  * openIndex returns null and callers fall back to scanning.
@@ -100,8 +100,8 @@ function loadSqlite() {
 
 export function cacheDir() {
   return (
-    process.env.TWILLOT_CACHE_DIR ||
-    join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'twillot')
+    process.env.XMARK_CACHE_DIR ||
+    join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), 'xmark')
   )
 }
 
@@ -253,7 +253,7 @@ export interface SqlResult {
   truncated: boolean
 }
 
-export interface TwillotIndex {
+export interface XMarkIndex {
   path: string
   builtAt: string
   /** Map of `${category}\0${id}` → relevance (higher is better), or null. */
@@ -285,7 +285,7 @@ function readSignature(sqlite: typeof import('node:sqlite'), file: string) {
 export function openIndex(
   ds: Dataset,
   opts: { rebuild?: boolean } = {},
-): TwillotIndex | null {
+): XMarkIndex | null {
   const sqlite = loadSqlite()
   if (!sqlite) return null
   const file = indexPath(ds)
@@ -375,7 +375,7 @@ export function openIndex(
 export function requireIndex(
   ds: Dataset,
   opts?: { rebuild?: boolean },
-): TwillotIndex {
+): XMarkIndex {
   const index = openIndex(ds, opts)
   if (!index) {
     throw new UsageError(

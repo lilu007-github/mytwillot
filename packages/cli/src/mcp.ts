@@ -18,12 +18,7 @@ import {
 import { getTweets, searchTweets } from './query'
 import { stats, trends } from './trends'
 import { listProposals, writeProposal } from './proposals'
-import {
-  MAX_SQL_ROWS,
-  openIndex,
-  SCHEMA_DOC,
-  type TwillotIndex,
-} from './sqlite'
+import { MAX_SQL_ROWS, openIndex, SCHEMA_DOC, type XMarkIndex } from './sqlite'
 
 const CATEGORY = z
   .enum(['all', 'bookmarks', 'likes', 'posts', 'replies', 'media'])
@@ -96,7 +91,7 @@ export function createServer(dir: string, account?: string) {
 
   // The SQLite index follows the dataset: reopened (and rebuilt if stale)
   // whenever the loader hands back a fresh dataset.
-  let index: TwillotIndex | null = null
+  let index: XMarkIndex | null = null
   let indexError = ''
   let indexFor: Dataset | null = null
   const getIndex = () => {
@@ -114,7 +109,7 @@ export function createServer(dir: string, account?: string) {
     }
     return index
   }
-  const server = new McpServer({ name: 'twillot', version: '0.1.0' })
+  const server = new McpServer({ name: 'xmark', version: '0.1.0' })
 
   server.registerTool(
     'mirror_info',
@@ -358,7 +353,7 @@ export function createServer(dir: string, account?: string) {
           content: {
             type: 'text',
             text:
-              `Using the twillot tools, build a digest of what I saved since ${since || '7d'}` +
+              `Using the xmark tools, build a digest of what I saved since ${since || '7d'}` +
               (topic ? `, focused on ${topic}` : '') +
               '. Call trends (period week) and search_tweets with full=true (page with offset if needed). ' +
               'Group items into themes; for each theme give the key ideas in 2-4 bullets with links to the source tweets. ' +
@@ -389,7 +384,7 @@ export function createServer(dir: string, account?: string) {
           content: {
             type: 'text',
             text:
-              `Using the twillot tools, call list_folders and list_tags, then search_tweets with unsorted=true, category=bookmarks, limit=${limit || '100'}. ` +
+              `Using the xmark tools, call list_folders and list_tags, then search_tweets with unsorted=true, category=bookmarks, limit=${limit || '100'}. ` +
               'Assign each item to an existing folder when one fits, otherwise propose a small number of new folders (prefer nesting under existing ones). ' +
               'Show me a table: tweet link, one-line gist, proposed folder, proposed tags, and list any new folders with a one-line purpose each. ' +
               'Then call propose_changes with the same assignments (a reason per change) so I can review and apply them in the extension.',

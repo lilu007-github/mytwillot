@@ -10,7 +10,8 @@ import { at, folder, storedTweet, writeMirror } from './fixture.test-helper'
 let mirror: string
 
 beforeEach(() => {
-  process.env.TWILLOT_CONFIG_DIR = mkdtempSync(join(tmpdir(), 'twillot-cfg-'))
+  process.env.XMARK_CONFIG_DIR = mkdtempSync(join(tmpdir(), 'xmark-cfg-'))
+  delete process.env.XMARK_DATA
   delete process.env.TWILLOT_DATA
   mirror = writeMirror([
     {
@@ -43,7 +44,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  delete process.env.TWILLOT_CONFIG_DIR
+  delete process.env.XMARK_CONFIG_DIR
 })
 
 describe('data loading', () => {
@@ -79,9 +80,9 @@ describe('data loading', () => {
   })
 })
 
-describe('twillot CLI', () => {
+describe('xmark CLI', () => {
   it('explains how to set up when no folder is configured', async () => {
-    await expect(run(['search', 'x'])).rejects.toThrow(/twillot init/)
+    await expect(run(['search', 'x'])).rejects.toThrow(/xmark init/)
   })
 
   it('init remembers the folder for later commands', async () => {
@@ -89,6 +90,17 @@ describe('twillot CLI', () => {
     expect(await run(['search', 'claude'])).toContain(
       'Claude agents in practice',
     )
+  })
+
+  it('still honors $TWILLOT_DATA from before the rename', async () => {
+    process.env.TWILLOT_DATA = mirror
+    try {
+      expect(await run(['search', 'claude'])).toContain(
+        'Claude agents in practice',
+      )
+    } finally {
+      delete process.env.TWILLOT_DATA
+    }
   })
 
   it('searches with filters in every output format', async () => {
@@ -149,7 +161,7 @@ describe('twillot CLI', () => {
     await expect(run(['sql', 'DELETE FROM tweets', ...base])).rejects.toThrow(
       /readonly/,
     )
-    await expect(run(['sql', ...base])).rejects.toThrow(/Usage: twillot sql/)
+    await expect(run(['sql', ...base])).rejects.toThrow(/Usage: xmark sql/)
     expect(await run(['index', '--rebuild', ...base])).toMatch(/Rows:\s+2/)
   })
 
@@ -166,7 +178,7 @@ describe('twillot CLI', () => {
   })
 
   it('prints help without needing a mirror', async () => {
-    expect(await run([])).toContain('Usage: twillot <command>')
+    expect(await run([])).toContain('Usage: xmark <command>')
     expect(await run(['--version'])).toMatch(/^\d+\.\d+\.\d+$/)
   })
 })

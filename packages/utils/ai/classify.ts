@@ -1,6 +1,6 @@
 /**
  * Client-side AI classification. The extension calls the user's chosen LLM
- * provider directly with the user's own API key (stored locally) — no Twillot
+ * provider directly with the user's own API key (stored locally) — no
  * backend involved. Used to auto-sort tweets into existing folders.
  */
 

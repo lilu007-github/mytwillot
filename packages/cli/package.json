@@ -1,11 +1,11 @@
 {
-  "name": "twillot-cli",
+  "name": "xmark-cli",
   "version": "0.1.0",
-  "description": "Query your locally mirrored Twillot bookmarks from the terminal or any MCP client",
+  "description": "Query your locally mirrored XMark bookmarks from the terminal or any MCP client",
   "license": "MPL-2.0",
   "type": "module",
   "bin": {
-    "twillot": "dist/twillot.mjs"
+    "xmark": "dist/xmark.mjs"
   },
   "scripts": {
     "build": "node build.mjs",

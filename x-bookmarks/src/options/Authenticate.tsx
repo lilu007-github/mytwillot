@@ -52,9 +52,9 @@ export default function Authenticate() {
   createEffect(() => {
     let progress = ''
     if (store.isAuthenicating) {
-      progress = 'Authenticating... - Twillot'
+      progress = 'Authenticating... - XMark'
     } else if (store.isAuthFailed) {
-      progress = 'Authentication failed - Twillot'
+      progress = 'Authentication failed - XMark'
     }
 
     document.title = progress || title

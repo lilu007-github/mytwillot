@@ -2,7 +2,7 @@
 
 ## Introduction
 
-Add multi-account support to the Twillot Chrome extension suite. Currently, all extensions share a single data context — when a user switches X/Twitter accounts in the browser, the extension data (bookmarks, folders, users, settings) from the previous account bleeds into the new account's view. This feature introduces per-account data isolation so that each X/Twitter account has its own independent dataset, and switching to an account triggers a full data sync from scratch for that account.
+Add multi-account support to the XMark Chrome extension suite. Currently, all extensions share a single data context — when a user switches X/Twitter accounts in the browser, the extension data (bookmarks, folders, users, settings) from the previous account bleeds into the new account's view. This feature introduces per-account data isolation so that each X/Twitter account has its own independent dataset, and switching to an account triggers a full data sync from scratch for that account.
 
 ## Glossary
 

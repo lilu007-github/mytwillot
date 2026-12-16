@@ -1,4 +1,4 @@
-# twillot CLI / MCP server
+# xmark CLI / MCP server
 
 Query your X bookmarks, likes and posts from the terminal or from any MCP
 client (Claude Code, Claude Desktop, …) — for research, summaries, organizing
@@ -21,18 +21,18 @@ proposals that you review and apply in the extension.
 
    ```bash
    pnpm install
-   pnpm --filter twillot-cli build
-   node packages/cli/dist/twillot.mjs init ~/twillot-mirror
+   pnpm --filter xmark-cli build
+   node packages/cli/dist/xmark.mjs init ~/xmark-mirror
    ```
 
-   Optional: `cd packages/cli && pnpm link --global` to get a `twillot`
-   command. The folder can also come from `--data <dir>` or `$TWILLOT_DATA`.
+   Optional: `cd packages/cli && pnpm link --global` to get a `xmark`
+   command. The folder can also come from `--data <dir>` or `$XMARK_DATA`.
 
 3. Hook it into an agent:
 
    ```bash
    # Claude Code
-   claude mcp add twillot -- node /abs/path/packages/cli/dist/twillot.mjs mcp
+   claude mcp add xmark -- node /abs/path/packages/cli/dist/xmark.mjs mcp
    ```
 
    Claude Desktop (`claude_desktop_config.json`):
@@ -40,9 +40,9 @@ proposals that you review and apply in the extension.
    ```json
    {
      "mcpServers": {
-       "twillot": {
+       "xmark": {
          "command": "node",
-         "args": ["/abs/path/packages/cli/dist/twillot.mjs", "mcp"]
+         "args": ["/abs/path/packages/cli/dist/xmark.mjs", "mcp"]
        }
      }
    }
@@ -51,28 +51,28 @@ proposals that you review and apply in the extension.
 ## Commands
 
 ```bash
-twillot search "claude agents" --since 30d         # all terms must match
-twillot search '"vector database" -pinecone from:simonw'
-twillot search --folder AI --sort engagement --limit 50
-twillot search --unsorted --category bookmarks -f md   # Markdown, full text
-twillot show 1811044379643293932 https://x.com/a/status/123
-twillot folders | twillot tags | twillot accounts
-twillot stats --since 1y
-twillot trends --period month --since 6m           # topics + rising terms
-twillot sql "select author, count(*) n from tweets group by 1 order by 2 desc limit 10"
-twillot sql --schema                               # tables and columns
-twillot index --rebuild                            # force-rebuild the SQLite index
-twillot report                                     # last 7 days: signals + items, no AI
-twillot digest --out ~/Notes/digests               # AI digest via `claude -p`
-twillot digest --schedule --out ~/Notes/digests    # weekly (macOS launchd)
-twillot propose plan.json                          # queue folder/tag changes for review
-twillot proposals                                  # proposals not yet reviewed
+xmark search "claude agents" --since 30d         # all terms must match
+xmark search '"vector database" -pinecone from:simonw'
+xmark search --folder AI --sort engagement --limit 50
+xmark search --unsorted --category bookmarks -f md   # Markdown, full text
+xmark show 1811044379643293932 https://x.com/a/status/123
+xmark folders | xmark tags | xmark accounts
+xmark stats --since 1y
+xmark trends --period month --since 6m           # topics + rising terms
+xmark sql "select author, count(*) n from tweets group by 1 order by 2 desc limit 10"
+xmark sql --schema                               # tables and columns
+xmark index --rebuild                            # force-rebuild the SQLite index
+xmark report                                     # last 7 days: signals + items, no AI
+xmark digest --out ~/Notes/digests               # AI digest via `claude -p`
+xmark digest --schedule --out ~/Notes/digests    # weekly (macOS launchd)
+xmark propose plan.json                          # queue folder/tag changes for review
+xmark proposals                                  # proposals not yet reviewed
 ```
 
 Search uses a SQLite FTS5 index built from the mirror on first use and
-rebuilt when the mirror changes (`~/.cache/twillot`, or `$TWILLOT_CACHE_DIR`).
+rebuilt when the mirror changes (`~/.cache/xmark`, or `$XMARK_CACHE_DIR`).
 Chinese is word-segmented before indexing; hits rank by bm25, and
-substring-only matches still appear after them. `twillot sql` runs read-only
+substring-only matches still appear after them. `xmark sql` runs read-only
 SQL over the same index; wrap search words in `fts_query()` to use full-text
 search from SQL. Needs Node 22.13+ (built-in `node:sqlite`); older Node falls
 back to scanning.
@@ -86,7 +86,7 @@ recently mirrored.
 
 ## Proposals (agent write-back)
 
-Agents never modify the extension's data. `twillot propose` and the MCP tool
+Agents never modify the extension's data. `xmark propose` and the MCP tool
 `propose_changes` validate a change list against the mirror and write it to
 `accounts/<owner_id>/proposals/<id>.json`. The extension lists it under
 Export → Agent proposals, shows each change against the current data, applies
@@ -109,15 +109,15 @@ item. Unknown tweet ids are rejected. Format: `packages/utils/agent-proposals.ts
 
 ## Report and digest
 
-`twillot report` (no AI) lists what was saved in a window (default `--since
+`xmark report` (no AI) lists what was saved in a window (default `--since
 7d`, bookmarks + likes; `--category all` for everything) with top terms,
 hashtags, authors, folders and terms rising against the previous windows of
-the same length. `twillot digest` pipes that report to `claude -p` (no tools,
+the same length. `xmark digest` pipes that report to `claude -p` (no tools,
 no MCP servers, no saved session) for a written digest — `--model`, `--claude
 <path>`, `--no-llm`; falls back to the plain report if `claude` is missing or
-fails. `--out <dir>` saves `twillot-digest-YYYY-MM-DD.md`. `--schedule`
+fails. `--out <dir>` saves `xmark-digest-YYYY-MM-DD.md`. `--schedule`
 installs a weekly launchd job (`--weekday 0-6`, default Monday; `--hour`,
-default 9; log in `~/Library/Logs/twillot-digest.log`), `--unschedule` removes
+default 9; log in `~/Library/Logs/xmark-digest.log`), `--unschedule` removes
 it; on other systems it prints a crontab line. Dates are tweet creation
 times, not when you saved them.
 
@@ -126,7 +126,7 @@ times, not when you saved them.
 | Tool | Purpose |
 | --- | --- |
 | `mirror_info` | Accounts, last mirror time, counts, pending proposals — data freshness |
-| `search_tweets` | Same query language and filters as `twillot search` |
+| `search_tweets` | Same query language and filters as `xmark search` |
 | `get_tweets` | Full records (thread, quoted tweet, media, metrics) by id/URL |
 | `list_folders`, `list_tags` | Organization with counts |
 | `stats` | Totals by category/month, top authors/folders/tags |

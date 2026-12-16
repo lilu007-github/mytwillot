@@ -3,4 +3,4 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 // Keep the SQLite index cache out of ~/.cache during tests.
-process.env.TWILLOT_CACHE_DIR = mkdtempSync(join(tmpdir(), 'twillot-cache-'))
+process.env.XMARK_CACHE_DIR = mkdtempSync(join(tmpdir(), 'xmark-cache-'))

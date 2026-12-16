@@ -1,6 +1,6 @@
 /**
  * Mirror the current account's data into a user-chosen folder as plain files
- * (see utils/agent-mirror for the format) so the `twillot` CLI / MCP server
+ * (see utils/agent-mirror for the format) so the `xmark` CLI / MCP server
  * and other agents can read it outside the browser.
  *
  * Shares the File System Access plumbing with the Obsidian vault sync but
@@ -48,7 +48,7 @@ export async function pickMirrorDirectory(): Promise<any> {
   if (!picker) {
     throw new Error('File System Access API is not supported in this browser.')
   }
-  const handle = await picker({ id: 'twillot-agent', mode: 'readwrite' })
+  const handle = await picker({ id: 'xmark-agent', mode: 'readwrite' })
   await metaSet(HANDLE_KEY, handle)
   await metaSet(HASHES_KEY, {})
   return handle

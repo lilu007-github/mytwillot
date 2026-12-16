@@ -1,7 +1,7 @@
 import { fetchWithTimeout } from 'utils/fetch-timeout'
 
 /** Content script → background: post a bookmarked tweet to the user's webhook. */
-export const AUTOMATION_WEBHOOK_MESSAGE = 'TWILLOT_AUTOMATION_WEBHOOK'
+export const AUTOMATION_WEBHOOK_MESSAGE = 'XMARK_AUTOMATION_WEBHOOK'
 
 /** Hosts the user's webhook may live on; requested when webhooks are enabled. */
 export const WEBHOOK_ORIGINS = ['https://*/*', 'http://*/*']
