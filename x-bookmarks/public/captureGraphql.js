@@ -15,12 +15,35 @@
     'BlueVerifiedFollowers',
   ])
 
-  // Extract the operation name from `/i/api/graphql/{queryId}/{OperationName}`.
+  // X moved its web GraphQL API to api.x.com and renamed these operations.
+  // Captures are reported under the legacy name; the background normalizes
+  // the new response schema. Keep in sync with OPERATION_ALIASES in
+  // packages/utils/api/graphql-normalize.ts.
+  const OPERATION_ALIASES = {
+    BookmarkTimeline: 'Bookmarks',
+    likesQuery: 'Likes',
+    UserOriginalsTimeline: 'UserTweets',
+    UserRepliesTimeline: 'UserTweetsAndReplies',
+    UserVideoTimeline: 'UserMedia',
+    followersQuery: 'Followers',
+    followingQuery: 'Following',
+    verifiedFollowersQuery: 'BlueVerifiedFollowers',
+  }
+
+  // Extract the operation name from `x.com/i/api/graphql/{queryId}/{Op}` or
+  // `api.x.com/graphql/{queryId}/{op}`.
   function getOperation(url) {
     try {
       const href = new URL(url, window.location.origin).href
-      const match = href.match(/\/i\/api\/graphql\/[^/]+\/([^/?]+)/)
-      return match ? match[1] : null
+      const match = href.match(
+        /^https:\/\/(?:x\.com\/i\/api|api\.x\.com)\/graphql\/[^/]+\/([^/?#]+)/,
+      )
+      if (!match) {
+        return null
+      }
+      return Object.prototype.hasOwnProperty.call(OPERATION_ALIASES, match[1])
+        ? OPERATION_ALIASES[match[1]]
+        : match[1]
     } catch (err) {
       return null
     }

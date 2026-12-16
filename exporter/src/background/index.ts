@@ -1,5 +1,6 @@
 import { captureQueryIdFromUrl, syncAuthHeaders } from 'utils/storage'
 import { Host } from 'utils/types'
+import { GRAPHQL_URL_PATTERNS } from 'utils/api/graphql-normalize'
 
 chrome.action.onClicked.addListener(function () {
   chrome.runtime.openOptionsPage()
@@ -23,7 +24,7 @@ chrome.webRequest.onSendHeaders.addListener(
   },
   {
     types: ['xmlhttprequest'],
-    urls: [`${Host}/i/api/graphql/*`],
+    urls: GRAPHQL_URL_PATTERNS,
   },
   ['requestHeaders'],
 )

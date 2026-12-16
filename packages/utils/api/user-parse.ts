@@ -5,6 +5,7 @@ import {
   getInstructions,
   getAllInstructionDetails,
 } from './twitter-res-utils'
+import { graphqlOperation, normalizeGraphQLResponse } from './graphql-normalize'
 
 export type UserRelationship = 'follower' | 'following'
 
@@ -14,10 +15,11 @@ export type UserRelationship = 'follower' | 'following'
  * page — a subset of followers with the same response shape.
  */
 export function getUserListRelationship(url: string): UserRelationship | null {
-  if (/\/(Followers|BlueVerifiedFollowers)\?/.test(url)) {
+  const operation = graphqlOperation(url)
+  if (operation === 'Followers' || operation === 'BlueVerifiedFollowers') {
     return 'follower'
   }
-  if (url.includes('/Following?')) {
+  if (operation === 'Following') {
     return 'following'
   }
   return null
@@ -34,7 +36,10 @@ export function parseUserListToRecords(
   syncedAt: number,
 ): StoredUser[] {
   // Followers and Following share the same key path.
-  const instructions = getInstructions(json, ResponseKeyPath.user_followers)
+  const instructions = getInstructions(
+    normalizeGraphQLResponse(json),
+    ResponseKeyPath.user_followers,
+  )
   if (!instructions) {
     return []
   }

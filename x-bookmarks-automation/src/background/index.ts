@@ -1,5 +1,6 @@
 import { syncAuthHeaders } from 'utils/storage'
 import { Host } from 'utils/types'
+import { GRAPHQL_URL_PATTERNS } from 'utils/api/graphql-normalize'
 
 import { AUTOMATION_WEBHOOK_MESSAGE, postWebhook } from '~/lib/webhook'
 
@@ -15,7 +16,7 @@ chrome.webRequest.onSendHeaders.addListener(
   },
   {
     types: ['xmlhttprequest'],
-    urls: [`${Host}/i/api/graphql/*`],
+    urls: GRAPHQL_URL_PATTERNS,
   },
   ['requestHeaders'],
 )

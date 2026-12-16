@@ -6,6 +6,7 @@ import {
   getAllInstructionDetails,
 } from './twitter-res-utils'
 import { toRecord } from './twitter'
+import { normalizeGraphQLResponse } from './graphql-normalize'
 
 const CATEGORY_KEYPATH: Record<TweetCategory, ResponseKeyPath> = {
   bookmarks: ResponseKeyPath.bookmarks,
@@ -42,7 +43,7 @@ export function parseTimelineToRecords(
   ownerId: string,
 ): { docs: Tweet[]; cursor: string } {
   const keypath = CATEGORY_KEYPATH[category]
-  const instructions = getInstructions(json, keypath)
+  const instructions = getInstructions(normalizeGraphQLResponse(json), keypath)
   if (!instructions) {
     return { docs: [], cursor: '' }
   }

@@ -6,6 +6,10 @@ import {
   syncAuthHeaders,
 } from 'utils/storage'
 import { Host } from 'utils/types'
+import {
+  GRAPHQL_URL_PATTERNS,
+  getResponseUserId,
+} from 'utils/api/graphql-normalize'
 import { cancelCurrentSync, startFullSync } from 'utils/sync-engine'
 import { upsertAccountEntry } from 'utils/account-manager'
 import { upsertUsers } from 'utils/db/users'
@@ -103,9 +107,11 @@ async function ingestCapturedTimeline(
   // For profile-scoped timelines (posts/replies/media/likes), the response
   // belongs to whichever profile is being viewed. Only ingest the logged-in
   // user's own data so we don't attribute a stranger's tweets to this account.
+  // New-API profile timelines identify the profile by screen name, so fall
+  // back to the user id carried in the response; skip when neither says.
   if (category !== 'bookmarks') {
-    const targetUserId = getUserIdFromGraphQLUrl(url)
-    if (targetUserId && targetUserId !== ownerId) {
+    const targetUserId = getUserIdFromGraphQLUrl(url) || getResponseUserId(json)
+    if (targetUserId !== ownerId) {
       return
     }
   }
@@ -142,7 +148,7 @@ async function ingestCapturedUserList(url: string, json: unknown) {
     return
   }
 
-  const ownerId = getUserIdFromGraphQLUrl(url)
+  const ownerId = getUserIdFromGraphQLUrl(url) || getResponseUserId(json)
   if (!ownerId) {
     await setCapturedUsersDebug('missing-owner-id', { url, relationship })
     return
@@ -219,6 +225,9 @@ chrome.webRequest.onSendHeaders.addListener(
      * Capture the live persisted-query id for every GraphQL operation x.com
      * calls. Twitter rotates these ids, so hardcoded values eventually 404.
      * Using the ids from the user's own session keeps requests working.
+     * Only legacy `x.com/i/api/graphql` URLs yield ids (that is the endpoint
+     * our own calls use); the web app itself now calls api.x.com, which is
+     * still where the auth headers come from.
      */
     await captureQueryIdFromUrl(url)
 
@@ -226,7 +235,7 @@ chrome.webRequest.onSendHeaders.addListener(
   },
   {
     types: ['xmlhttprequest'],
-    urls: [`${Host}/i/api/graphql/*`],
+    urls: GRAPHQL_URL_PATTERNS,
   },
   ['requestHeaders'],
 )
