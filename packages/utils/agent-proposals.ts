@@ -242,34 +242,64 @@ export function buildProposal(
   const known = new Map(ctx.folders.map((f) => [f.name, f.parent]))
   const created: ProposalFolder[] = []
 
-  /** Make sure the folder (and its path) exists; returns the leaf name. */
-  const ensure = (path: string, explicitParent?: string | null): string => {
+  /** Conflict message → where it occurred (reported once per message). */
+  const conflicts = new Map<string, string[]>()
+  const pathOf = (name: string): string => {
+    const seen = new Set<string>()
+    const parts: string[] = []
+    let cur: string | null = name
+    while (cur && !seen.has(cur)) {
+      seen.add(cur)
+      parts.unshift(cur)
+      cur = known.get(cur) ?? null
+    }
+    return parts.join('/')
+  }
+
+  /**
+   * Make sure the folder (and its path) exists; returns the leaf name.
+   * Folder names are unique per account, so a path that places an existing
+   * name under a different parent can't be honored: report it rather than
+   * silently filing into the other folder.
+   */
+  const ensure = (
+    path: string,
+    at: string,
+    explicitParent?: string | null,
+  ): string => {
     const parts = path
       .split('/')
       .map((p) => p.trim())
       .filter(Boolean)
     if (!parts.length) return path
     let parent: string | null = null
-    parts.forEach((name, i) => {
+    for (let i = 0; i < parts.length; i++) {
+      const name = parts[i]
+      const placed = i > 0 || explicitParent !== undefined
       const wanted =
         i === 0 && parts.length === 1 && explicitParent !== undefined
           ? explicitParent || null
           : parent
       if (!known.has(name)) {
-        if (wanted && !known.has(wanted)) ensure(wanted)
+        if (wanted && !known.has(wanted)) ensure(wanted, at)
         known.set(name, wanted)
         created.push({ name, parent: wanted })
+      } else if (placed && (known.get(name) ?? null) !== wanted) {
+        const want = wanted ? `${pathOf(wanted)}/${name}` : name
+        const problem = `folder "${want}" conflicts with existing "${pathOf(name)}"; folder names must be unique, so use "${pathOf(name)}" or a different name`
+        conflicts.set(problem, [...(conflicts.get(problem) || []), at])
+        return parts[parts.length - 1]
       }
       parent = name
-    })
+    }
     return parts[parts.length - 1]
   }
 
-  for (const f of input.folders || []) {
+  ;(input.folders || []).forEach((f, i) => {
     if (typeof f?.name === 'string' && f.name.trim()) {
-      ensure(f.name, f.parent)
+      ensure(f.name, `folders[${i}]`, f.parent)
     }
-  }
+  })
 
   const changes = (input.changes || []).map((c, i) => {
     const tweet = ctx.tweets.get(c?.id)
@@ -282,10 +312,18 @@ export function buildProposal(
           `changes[${i}]: tweet ${c.id} is not a bookmark; folders only apply to bookmarks`,
         )
       }
-      return { ...c, folder: ensure(c.folder) }
+      return { ...c, folder: ensure(c.folder, `changes[${i}]`) }
     }
     return c
   })
+
+  for (const [problem, ats] of conflicts) {
+    const where =
+      ats.length > 3
+        ? `${ats.slice(0, 3).join(', ')} and ${ats.length - 3} more`
+        : ats.join(', ')
+    problems.push(`${where}: ${problem}`)
+  }
 
   const proposal = parseProposal({
     schema: AGENT_PROPOSAL_SCHEMA,

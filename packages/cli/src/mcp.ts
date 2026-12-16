@@ -283,7 +283,7 @@ export function createServer(dir: string, account?: string) {
     {
       title: 'Propose folder / tag changes',
       description:
-        'Queue folder moves and tag edits for the user\'s bookmarks. Nothing changes immediately: the proposal is saved for the user, who reviews each change in the extension (Export → Agent access → Proposals) and applies the ones they accept. Use tweet ids from search_tweets. folder may be an existing folder name, a new name, or a "Parent/Child" path; missing folders are created on apply (prefer existing folders and nesting). Folders apply to bookmarks only; tags to any item. Give each change a short reason. Invalid input is rejected with a list of problems to fix.',
+        'Queue folder moves and tag edits for the user\'s bookmarks. Nothing changes immediately: the proposal is saved for the user, who reviews each change in the extension (Export → Agent access → Proposals) and applies the ones they accept. Use tweet ids from search_tweets. folder may be an existing folder name, a new name, or a "Parent/Child" path; missing folders are created on apply (prefer existing folders and nesting). Folder names are unique per account: a path that puts an existing name under a different parent is rejected, so pick a distinct name. Folders apply to bookmarks only; tags to any item. Give each change a short reason. Invalid input is rejected with a list of problems to fix.',
       inputSchema: {
         title: z
           .string()

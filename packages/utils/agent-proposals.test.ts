@@ -91,6 +91,65 @@ describe('buildProposal', () => {
     ])
   })
 
+  it('rejects a path that puts an existing name under another parent', () => {
+    const ids = ['1', '2', '3', '4', '5', '6']
+    const changes = [
+      // created by this proposal, then reused under a different parent
+      { id: '1', folder: 'AI/Learn' },
+      { id: '2', folder: 'Eng/Learn' },
+      // existing top-level folder placed under a parent
+      ...['3', '4', '5', '6'].map((id) => ({ id, folder: 'Eng/Rust' })),
+    ]
+    expect(
+      problems(() =>
+        buildProposal(
+          { title: 't', changes },
+          ctx(Object.fromEntries(ids.map((id) => [id, true]))),
+        ),
+      ),
+    ).toEqual([
+      'changes[1]: folder "Eng/Learn" conflicts with existing "AI/Learn"; folder names must be unique, so use "AI/Learn" or a different name',
+      'changes[2], changes[3], changes[4] and 1 more: folder "Eng/Rust" conflicts with existing "Rust"; folder names must be unique, so use "Rust" or a different name',
+    ])
+    expect(
+      problems(() =>
+        buildProposal(
+          {
+            title: 't',
+            folders: [{ name: 'Rust', parent: 'AI' }],
+            changes: [{ id: '1', folder: 'Rust' }],
+          },
+          ctx({ '1': true }),
+        ),
+      ),
+    ).toEqual([
+      'folders[0]: folder "AI/Rust" conflicts with existing "Rust"; folder names must be unique, so use "Rust" or a different name',
+    ])
+  })
+
+  it('still resolves a bare name or the matching path to the existing folder', () => {
+    const p = buildProposal(
+      {
+        title: 't',
+        folders: [{ name: 'Rust', parent: null }],
+        changes: [
+          { id: '1', folder: 'Rust' },
+          { id: '2', folder: 'AI/Agents' },
+          { id: '3', folder: 'AI/Agents' },
+          { id: '4', folder: 'Agents' },
+        ],
+      },
+      ctx({ '1': true, '2': true, '3': true, '4': true }),
+    )
+    expect(p.folders).toEqual([{ name: 'Agents', parent: 'AI' }])
+    expect(p.changes.map((c) => c.folder)).toEqual([
+      'Rust',
+      'Agents',
+      'Agents',
+      'Agents',
+    ])
+  })
+
   it('rejects unknown tweets and folder moves on non-bookmarks', () => {
     expect(
       problems(() =>

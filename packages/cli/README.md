@@ -104,8 +104,11 @@ re-mirrors.
 ```
 
 `folder` is an existing name, a new name, or a `Parent/Child` path (missing
-folders are created on apply). Folders apply to bookmarks only; tags to any
-item. Unknown tweet ids are rejected. Format: `packages/utils/agent-proposals.ts`.
+folders are created on apply). Folder names are unique per account, so a path
+that puts an existing name under a different parent (`Eng/Learn` when
+`AI/Learn` exists) is rejected; reuse the existing path or pick another name.
+Folders apply to bookmarks only; tags to any item. Unknown tweet ids are
+rejected. Format: `packages/utils/agent-proposals.ts`.
 
 ## Report and digest
 
