@@ -40,7 +40,12 @@ function expectWellFormedTweets(docs: Tweet[], category: string) {
     // X launched in 2006; anything else means a bad date parse.
     expect(doc.created_at).toBeGreaterThan(1_140_000_000)
     expect(doc.created_at).toBeLessThan(now)
-    expect(doc.sort_index).toBe(String(doc.created_at))
+    if (category === 'bookmarks' || category === 'likes') {
+      // Saved/liked order from the timeline entry, not the tweet date.
+      expect(doc.sort_index).toMatch(/^\d{15,}$/)
+    } else {
+      expect(doc.sort_index).toBe(String(doc.created_at))
+    }
   }
   expect(new Set(docs.map((d) => d.id)).size).toBe(docs.length)
 }
@@ -58,6 +63,13 @@ describe('parseTimelineToRecords (real samples)', () => {
       screen_name: 'javayhu',
     })
     expect(cursor).toBeTruthy()
+    // Liked order, newest first (independent of when each tweet was posted).
+    const order = docs.map((d) => BigInt(d.sort_index))
+    expect(order).toEqual([...order].sort((a, b) => (a > b ? -1 : 1)))
+    const entries = json.data.user.result.timeline_v2.timeline.instructions
+      .flatMap((i: any) => i.entries ?? [])
+      .filter((e: any) => e.content.entryType === 'TimelineTimelineItem')
+    expect(docs[0].sort_index).toBe(entries[0].sortIndex)
   })
 
   it('Bookmarks: same entries keep the historical owner_tweet id', () => {

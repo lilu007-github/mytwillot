@@ -172,6 +172,8 @@ describe('normalizeGraphQLResponse: bookmarks (BookmarkTimeline)', () => {
     expect(docs.map((d) => d.tweet_id)).toEqual(['3002', '3003'])
     expect(next).toBe('NEXT')
     expect(docs[0].id).toBe(`${OWNER}_3002`)
+    // Bookmarked order comes from the entry, not the tweet date.
+    expect(docs[0].sort_index).toBe('1884316193615890189')
   })
 
   it('maps author, dates, counts and viewer state', () => {

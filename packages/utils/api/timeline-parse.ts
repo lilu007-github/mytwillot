@@ -64,6 +64,22 @@ export function parseTimelineToRecords(
     ...moduleItems,
   ].filter((item: any) => item?.itemType === 'TimelineTweet') as TimelineTweet[]
 
+  // Bookmarks and likes list in the order the user saved/liked them, which
+  // only the entry's sortIndex records (the tweet date says nothing about
+  // it). This matches what the active bookmark sync stores. Profile
+  // timelines are the owner's own tweets, so their date is the order.
+  const entrySortIndex = new Map<unknown, string>()
+  if (!isProfile) {
+    for (const instruction of instructions as any[]) {
+      for (const entry of instruction?.entries ?? []) {
+        const content = entry?.content?.itemContent
+        if (content && entry.sortIndex) {
+          entrySortIndex.set(content, String(entry.sortIndex))
+        }
+      }
+    }
+  }
+
   const seen = new Set<string>()
   const docs = list
     .map((item) => {
@@ -79,7 +95,7 @@ export function parseTimelineToRecords(
         return null
       }
       seen.add(tweet.tweet_id)
-      tweet.sort_index = tweet.created_at.toString()
+      tweet.sort_index = entrySortIndex.get(item) ?? tweet.created_at.toString()
       tweet.id = getCategoryRecordId(category, ownerId, tweet.tweet_id)
       tweet.owner_id = ownerId
       tweet.category_name = category
