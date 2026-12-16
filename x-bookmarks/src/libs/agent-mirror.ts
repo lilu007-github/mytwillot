@@ -95,7 +95,12 @@ async function writeMirror(handle: any): Promise<MirrorResult> {
     ])
   const { meta, files } = buildAccountSnapshot({
     ownerId,
-    screenName: registry.find((a) => a.user_id === ownerId)?.screen_name || '',
+    // The registry often lacks the handle (it is filled from the twid cookie,
+    // which has only the id); fall back to one of the user's own tweets.
+    screenName:
+      registry.find((a) => a.user_id === ownerId)?.screen_name ||
+      tweets.find((t) => t.user_id === ownerId && t.screen_name)?.screen_name ||
+      '',
     tweets,
     folders,
     folderCounts,
