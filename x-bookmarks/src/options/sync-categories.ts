@@ -58,13 +58,16 @@ function mutate(fn: (s: Record<SyncableCategory, CategorySyncState>) => void) {
 const cursorKey = (category: SyncableCategory) => `${category}_cursor`
 
 /**
- * Full/incremental sync for a profile-scoped category (likes/posts/replies/
- * media). Walks the timeline newest-first, page by page, persisting the
- * cursor so an interrupted run can resume, and reschedules itself on
- * rate-limit. Mirrors the exporter engine
- * but writes into the shared posts store via upsertCategoryRecords.
+ * Full sync for a profile-scoped category (likes/posts/replies/media).
+ * Walks the timeline newest-first, page by page, upserting into the shared
+ * posts store. A run started by the user always begins at the newest item, so
+ * new likes and updated order come in with one click; only the automatic
+ * retry after a rate limit resumes from the saved cursor (`resume`).
  */
-export async function syncCategory(category: SyncableCategory): Promise<void> {
+export async function syncCategory(
+  category: SyncableCategory,
+  resume = false,
+): Promise<void> {
   const uid = await getCurrentUserId()
   if (!uid) {
     return
@@ -72,7 +75,7 @@ export async function syncCategory(category: SyncableCategory): Promise<void> {
   const { handler, endpoint } = CONFIG[category]
 
   const key = cursorKey(category)
-  let cursor: string = (await getLocal(key))[key] || ''
+  let cursor: string = resume ? (await getLocal(key))[key] || '' : ''
 
   mutate((s) => {
     s[category].status = 'running'
@@ -93,7 +96,7 @@ export async function syncCategory(category: SyncableCategory): Promise<void> {
         })
         const wait = (info?.reset || 0) * 1000 - Date.now() + 5000
         if (wait > 0) {
-          setTimeout(() => syncCategory(category), wait)
+          setTimeout(() => syncCategory(category, true), wait)
         }
       } else {
         mutate((s) => {
