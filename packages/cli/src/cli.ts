@@ -5,10 +5,13 @@ import { parseArgs } from 'node:util'
 import { ProposalError } from 'utils/agent-proposals'
 
 import {
+  expandHome,
   loadDataset,
   loadIndex,
+  readConfig,
   resolveDataDir,
   saveDataDir,
+  updateConfig,
   UsageError,
   type Dataset,
 } from './data'
@@ -32,6 +35,12 @@ import { stats, trends, type Period } from './trends'
 import { listProposals, writeProposal } from './proposals'
 import { buildReport, findClaude, runDigest, scheduleDigest } from './digest'
 import { runMcpServer } from './mcp'
+import {
+  readGoals,
+  TRIAGE_CATEGORIES,
+  triageQueue,
+  type TriageQueue,
+} from './triage'
 
 export const VERSION = '0.1.0'
 
@@ -59,6 +68,9 @@ Commands:
   propose <file|->      Queue folder/tag changes (JSON) for review in the
                         extension; nothing changes until you apply them there
   proposals             Proposals waiting for review
+  triage                Saved items not yet triaged, newest saves first,
+                        repeated saves of the same material grouped
+  goals [add|rm <file>] Goal files triage judges by (list, add, remove)
   mcp                   Run the MCP server on stdio (for Claude Code etc.)
 
 Filters (search, stats, trends):
@@ -73,6 +85,7 @@ Filters (search, stats, trends):
 search:   --sort relevance|date|engagement  --limit <n> (20)  --offset <n>
           --full (whole text and threads)
 sql:      --limit <n> (200) rows
+triage:   --category bookmarks|likes (bookmarks)  --limit <n> (30) groups
 trends:   --period week|month|quarter|year (month)  --top <n> (10)
 report:   --since (7d)  --category (bookmarks+likes; all = everything)
 digest:   report options, --out <dir>  --no-llm  --model <m>  --claude <path>
@@ -185,6 +198,8 @@ export async function run(argv: string[]): Promise<string | null> {
     }
     return `Saved mirror folder: ${dir}\n${note}`
   }
+
+  if (command === 'goals') return goalsCommand(args, format)
 
   if (command === 'digest' && o.unschedule) return scheduleDigest(null, true)
 
@@ -413,9 +428,77 @@ export async function run(argv: string[]): Promise<string | null> {
         )
         .join('\n')
     }
+    case 'triage': {
+      const queue = triageQueue(ds.tweets, {
+        category: oneOf('category', o.category, TRIAGE_CATEGORIES),
+        limit: int('limit', o.limit),
+      })
+      const goals = readGoals()
+      if (format === 'json') return json({ goals, ...queue })
+      return triageText(queue, goals, format)
+    }
     default:
       throw new UsageError(`Unknown command "${command}". Run xmark --help.`)
   }
+}
+
+function goalsCommand(args: string[], format: Format): string {
+  const [action, file] = args
+  const files = readConfig().goals || []
+  if (action === 'add' || action === 'rm') {
+    if (!file) throw new UsageError(`Usage: xmark goals ${action} <file>`)
+    const path = expandHome(file)
+    const next =
+      action === 'add'
+        ? [...files.filter((f) => expandHome(f) !== path), path]
+        : files.filter((f) => expandHome(f) !== path)
+    if (action === 'rm' && next.length === files.length) {
+      throw new UsageError(`Not a goal file: ${path}`)
+    }
+    updateConfig({ goals: next })
+    return `${action === 'add' ? 'Added' : 'Removed'} ${path} (${next.length} goal file${next.length === 1 ? '' : 's'})`
+  }
+  if (action) throw new UsageError('Usage: xmark goals [add|rm <file>]')
+  const goals = readGoals(files)
+  if (format === 'json') return json(goals)
+  if (!goals.length) {
+    return 'No goal files. Add one with: xmark goals add <file.md>'
+  }
+  return goals
+    .map((g) => {
+      const first = g.text.split('\n').find((l) => l.trim()) || ''
+      return `${g.file}\n  ${g.note ? `(${g.note}) ` : ''}${first.trim()}`
+    })
+    .join('\n')
+}
+
+function triageText(
+  queue: TriageQueue,
+  goals: ReturnType<typeof readGoals>,
+  format: Format,
+): string {
+  const missing = goals.filter((g) => g.note)
+  const head = [
+    goals.length
+      ? `Goals: ${goals.map((g) => g.file).join(', ')}`
+      : 'No goal files yet (xmark goals add <file.md>).',
+    ...missing.map((g) => `  ${g.file}: ${g.note}`),
+    `${queue.pending} untriaged ${queue.category}; showing ${queue.groups.length} group(s). ` +
+      `Verdict tags: ${queue.tags.act} / ${queue.tags.ref} / ${queue.tags.skip}`,
+  ].join('\n')
+  if (!queue.groups.length) return `${head}\n\nNothing to triage.`
+  const body = queue.groups.map((g, i) => {
+    const notes = [
+      g.saved_count > 1 ? `saved ${g.saved_count}×` : '',
+      g.already ? `earlier verdict: ${g.already.tag}` : '',
+      g.key.startsWith('tweet:') ? '' : g.key,
+    ].filter(Boolean)
+    const title = `[${i + 1}]${notes.length ? ' ' + notes.join(' · ') : ''}`
+    const items =
+      format === 'md' ? tweetsMarkdown(g.items) : tweetsText(g.items)
+    return `${format === 'md' ? '## ' : ''}${title}\n${items}`
+  })
+  return [head, ...body].join('\n\n')
 }
 
 function reportCategories(category?: string) {

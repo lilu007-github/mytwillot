@@ -47,7 +47,16 @@ function legacyConfigPath() {
   return join(homedir(), '.config', 'twillot', 'config.json')
 }
 
-function readConfig(): { data?: string } {
+export interface XMarkConfig {
+  /** Mirror folder, set by `xmark init`. */
+  data?: string
+  /** Files describing the user's goals, read by triage (`xmark goals`). */
+  goals?: string[]
+  /** Tag names for triage verdicts; defaults in triage.ts. */
+  triage_tags?: { act?: string; ref?: string; skip?: string }
+}
+
+export function readConfig(): XMarkConfig {
   for (const file of [configPath(), legacyConfigPath()]) {
     if (!file) continue
     try {
@@ -78,12 +87,26 @@ export function resolveDataDir(flag?: string): string {
   return resolve(dir)
 }
 
-export function saveDataDir(dir: string): string {
-  const abs = resolve(dir)
+/** Merge into the config file, keeping keys this change doesn't touch. */
+export function updateConfig(patch: Partial<XMarkConfig>): XMarkConfig {
+  const next = { ...readConfig(), ...patch }
   const file = configPath()
   mkdirSync(dirname(file), { recursive: true })
-  writeFileSync(file, JSON.stringify({ ...readConfig(), data: abs }, null, 2))
+  writeFileSync(file, JSON.stringify(next, null, 2))
+  return next
+}
+
+export function saveDataDir(dir: string): string {
+  const abs = resolve(dir)
+  updateConfig({ data: abs })
   return abs
+}
+
+/** "~/x" → absolute; other paths resolved against the cwd. */
+export function expandHome(path: string): string {
+  if (path === '~') return homedir()
+  if (path.startsWith('~/')) return join(homedir(), path.slice(2))
+  return resolve(path)
 }
 
 export function loadIndex(dir: string): AgentIndex {

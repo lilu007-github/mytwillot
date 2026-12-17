@@ -30,6 +30,13 @@ export interface AgentTweet {
   author: { id: string; name: string; screen_name: string }
   /** ISO 8601 */
   created_at: string
+  /**
+   * The extension's sort key. Bookmarks and likes: the order they were saved
+   * in (bigger = saved later); other categories: the post time. Not a
+   * timestamp; compare numerically within one category only. Missing in
+   * mirrors written before it was added.
+   */
+  sort_index: string
   lang: string
   text: string
   /** The rest of the author's thread, in order (empty when not a thread). */
@@ -131,6 +138,7 @@ export function toAgentTweet(
       screen_name: tweet.screen_name,
     },
     created_at: toIso(tweet.created_at),
+    sort_index: String(tweet.sort_index ?? ''),
     lang: tweet.lang || '',
     text: tweet.full_text || '',
     thread: (tweet.conversations || [])
@@ -259,7 +267,9 @@ or its MCP server (\`xmark mcp\`), or read the files directly:
   \`screen_name\`, \`exported_at\`, per-category \`counts\`).
 - \`accounts/<owner_id>/tweets.jsonl\` has one JSON object per line, newest
   first. Fields: id, url, category (bookmarks | likes | posts | replies | media),
-  author {id, name, screen_name}, created_at (ISO 8601), lang, text,
+  author {id, name, screen_name}, created_at (ISO 8601), sort_index
+  (bookmarks/likes: save order, bigger = saved later; compare numerically
+  within one category; not a timestamp), lang, text,
   thread[] (rest of the author's thread), quoted {id, url, author, text} | null,
   folder ("Parent/Child" path or null), tags[], ai_tags[], ai_summary, note,
   media [{type, url}], metrics {views, likes, retweets, replies, quotes,

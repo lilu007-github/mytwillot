@@ -72,6 +72,7 @@ describe('toAgentTweet', () => {
         },
         media_items: [{ type: 'photo', media_url_https: 'https://img/1.jpg' }],
         category_name: 'likes',
+        sort_index: '1884316193615890189',
         is_reply: true,
       }),
       new Map([['LLM', 'AI/LLM']]),
@@ -82,6 +83,7 @@ describe('toAgentTweet', () => {
       category: 'likes',
       author: { id: 'u1', name: 'Ada', screen_name: 'ada' },
       created_at: '2023-11-14T22:13:20.000Z',
+      sort_index: '1884316193615890189',
       lang: 'en',
       text: 'hello',
       thread: ['part 2'],
@@ -118,6 +120,7 @@ describe('toAgentTweet', () => {
     expect(t.media).toEqual([])
     expect(t.quoted).toBeNull()
     expect(t.folder).toBeNull()
+    expect(t.sort_index).toBe('')
   })
 })
 

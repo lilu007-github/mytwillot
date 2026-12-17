@@ -19,6 +19,7 @@ import { getTweets, searchTweets } from './query'
 import { stats, trends } from './trends'
 import { listProposals, writeProposal } from './proposals'
 import { MAX_SQL_ROWS, openIndex, SCHEMA_DOC, type XMarkIndex } from './sqlite'
+import { readGoals, TRIAGE_CATEGORIES, triageQueue } from './triage'
 
 const CATEGORY = z
   .enum(['all', 'bookmarks', 'likes', 'posts', 'replies', 'media'])
@@ -331,6 +332,77 @@ export function createServer(dir: string, account?: string) {
         next: 'Tell the user to review it in the extension: Export → Agent access → Proposals.',
       })
     },
+  )
+
+  server.registerTool(
+    'triage_queue',
+    {
+      title: 'Triage queue',
+      description:
+        "Saved items the user hasn't triaged yet, most recently saved first, with repeated saves of the same material (same link, X article or quoted tweet) grouped, plus the user's goal files. Judge each group against the goals as act (use now), ref (useful later) or skip; then queue the verdicts as tags with propose_changes (tag names are in tags). saved_count = how many times this material was saved overall; already = an earlier verdict on the same material, to reuse. No goals = ask the user for theirs and suggest `xmark goals add <file>`.",
+      inputSchema: {
+        category: z
+          .enum(TRIAGE_CATEGORIES)
+          .optional()
+          .describe('Default bookmarks'),
+        limit: z
+          .number()
+          .int()
+          .min(1)
+          .max(100)
+          .optional()
+          .describe('Groups to return; default 30'),
+      },
+      annotations: READ_ONLY,
+    },
+    async (opts) => {
+      const queue = triageQueue(load().tweets, opts)
+      return result({
+        goals: readGoals(),
+        ...queue,
+        groups: queue.groups.map((g) => ({
+          ...g,
+          items: g.items.map((t) => brief(t, false)),
+        })),
+      })
+    },
+  )
+
+  server.registerPrompt(
+    'triage',
+    {
+      title: 'Triage new saves against my goals',
+      description:
+        'Go through untriaged bookmarks with me, judge each against my goals, and queue verdict tags for review.',
+      argsSchema: {
+        category: z
+          .string()
+          .optional()
+          .describe('bookmarks (default) or likes'),
+        limit: z
+          .string()
+          .optional()
+          .describe('Groups to go through; default 30'),
+      },
+    },
+    ({ category, limit }) => ({
+      messages: [
+        {
+          role: 'user',
+          content: {
+            type: 'text',
+            text:
+              `Using the xmark tools, call triage_queue (category ${category || 'bookmarks'}, limit ${limit || '30'}). ` +
+              'If goals is empty, ask me for my 2-5 current goals first and suggest saving them with `xmark goals add <file>`. ' +
+              'For each group give a verdict: act (directly serves a current goal; at most 3 per session, demote the rest to ref), ref (useful later), or skip (unrelated to my goals, or saved out of fear of missing out). ' +
+              'Every reason must cite the specific goal it serves or does not. Mention repeats ("saved N times") and reuse an earlier verdict when already is set. ' +
+              'Show a table: #, link, one-line gist, verdict, reason. Wait for my corrections. ' +
+              'After I confirm, call propose_changes adding the matching tag from tags to every item in each group (reason = the verdict reason), titled "Triage <today> (<n> items)", ' +
+              'and remind me to apply it in the extension: Export → Agent access → Proposals.',
+          },
+        },
+      ],
+    }),
   )
 
   server.registerPrompt(

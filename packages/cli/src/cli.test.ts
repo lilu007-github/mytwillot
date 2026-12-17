@@ -232,3 +232,40 @@ describe('proposals', () => {
     )
   })
 })
+
+describe('triage and goals', () => {
+  it('adds, lists and removes goal files', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'xmark-goals-'))
+    const file = join(dir, 'gaps.md')
+    writeFileSync(file, '\n# Gaps\n- system design')
+    expect(await run(['goals'])).toMatch(/No goal files/)
+    expect(await run(['goals', 'add', file])).toBe(
+      `Added ${file} (1 goal file)`,
+    )
+    // Adding again doesn't duplicate.
+    await run(['goals', 'add', file])
+    expect(await run(['goals'])).toBe(`${file}\n  # Gaps`)
+    expect(JSON.parse((await run(['goals', '--json']))!)).toEqual([
+      { file, text: '\n# Gaps\n- system design' },
+    ])
+    expect(await run(['goals', 'rm', file])).toBe(
+      `Removed ${file} (0 goal files)`,
+    )
+    await expect(run(['goals', 'rm', file])).rejects.toThrow(/Not a goal file/)
+  })
+
+  it('lists untriaged bookmarks with the verdict tags', async () => {
+    const out = await run(['triage', '--data', mirror])
+    expect(out).toMatch(/No goal files yet/)
+    expect(out).toMatch(/2 untriaged bookmarks; showing 2 group\(s\)/)
+    expect(out).toMatch(/马上用 \/ 参考 \/ 放过/)
+    const res = JSON.parse(
+      (await run(['triage', '--data', mirror, '--limit', '1', '--json']))!,
+    )
+    expect(res.pending).toBe(2)
+    expect(res.groups).toHaveLength(1)
+    await expect(
+      run(['triage', '--data', mirror, '--category', 'posts']),
+    ).rejects.toThrow(/--category must be one of: bookmarks, likes/)
+  })
+})

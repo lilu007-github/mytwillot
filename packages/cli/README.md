@@ -67,6 +67,8 @@ xmark digest --out ~/Notes/digests               # AI digest via `claude -p`
 xmark digest --schedule --out ~/Notes/digests    # weekly (macOS launchd)
 xmark propose plan.json                          # queue folder/tag changes for review
 xmark proposals                                  # proposals not yet reviewed
+xmark goals add ~/notes/goals.md                 # files triage judges by
+xmark triage                                     # untriaged saves, repeats grouped
 ```
 
 Search uses a SQLite FTS5 index built from the mirror on first use and
@@ -110,6 +112,26 @@ that puts an existing name under a different parent (`Eng/Learn` when
 Folders apply to bookmarks only; tags to any item. Unknown tweet ids are
 rejected. Format: `packages/utils/agent-proposals.ts`.
 
+## Triage
+
+Judge new saves against your own goals, a few minutes a day. `xmark goals
+add <file>` points triage at one or more Markdown/text files you maintain
+elsewhere (stored in `~/.config/xmark/config.json` under `goals`; XMark never
+parses them, it hands the text to the model; 64 KB per file). `xmark triage`
+lists bookmarks (`--category likes` for likes) that have none of the verdict
+tags, most recently saved first, with repeated saves of the same material
+grouped: same external link (tracking params ignored), same X article, or the
+same tweet quoted or linked. Tweets with more than 3 links don't group by
+link. Each group shows how often that material was saved overall and any
+earlier verdict.
+
+Verdicts are plain tags — `马上用` (act now), `参考` (reference), `放过`
+(skip) by default; rename them with `triage_tags` in the config. In Claude
+Code, the `triage` prompt walks the queue, judges each group against the
+goals, and queues the tags with `propose_changes` for review. Save order
+comes from the mirror's `sort_index`; mirrors written before it existed fall
+back to post time.
+
 ## Report and digest
 
 `xmark report` (no AI) lists what was saved in a window (default `--since
@@ -135,10 +157,12 @@ times, not when you saved them.
 | `stats` | Totals by category/month, top authors/folders/tags |
 | `trends` | Per-period top terms (Chinese + English), hashtags, authors; rising terms |
 | `query_sql` | Read-only SQL over the index (schema in the tool description) |
+| `triage_queue` | Untriaged saves, newest first, repeats grouped, plus the user's goal files and verdict tag names |
 | `propose_changes` | Queue folder/tag changes for review in the extension (the only write; never touches data) |
 
-Prompts: `digest` (themed summary of a period) and `organize` (propose folders
-and tags for unsorted bookmarks, then queue them with `propose_changes`).
+Prompts: `digest` (themed summary of a period), `organize` (propose folders
+and tags for unsorted bookmarks, then queue them with `propose_changes`) and
+`triage` (judge untriaged saves against your goals, then queue verdict tags).
 
 ## Data format
 

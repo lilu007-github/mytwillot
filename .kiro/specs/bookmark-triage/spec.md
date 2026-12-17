@@ -1,6 +1,6 @@
 # Bookmark triage（过收藏）
 
-> 单页 spec。状态：草案，2026-12-16。先评审这一页，再写代码。
+> 单页 spec。状态：第一期已实现（2026-12-17）；第二期未开始。
 
 ## 要解决的问题
 
@@ -21,6 +21,10 @@
 ### 前置修复：链接展开
 
 镜像里最近被动抓到的收藏，正文链接仍是 `t.co` 短链，重复识别和人读都依赖真实网址。原因（2026-12-17 用真实响应确认）：新接口的 `legacy.entities.urls` 是占位，只有 `expanded_url`，没有 `url` 和 `indices`；转换器只补缺失字段，于是保留了占位，展开时找不到短链。已修：`graphql-normalize.ts` 把缺 `indices` 的实体列表当占位，用 `url_entities` 等完整列表替换。图片附带的 `t.co`（`media_entities2`）与老接口一致，不展开。已有的数据要重新同步才会更新。
+
+### 约定 0：镜像新增 `sort_index`
+
+`AgentTweet` 新增 `sort_index`（字符串）：插件里的排序值。书签和点赞是**收藏顺序**（数值越大越晚收藏），帖子等是发布时间。它不是时间戳（X 的书签/点赞排序值解不出收藏时间），只能在同一类别内按数值比较。新增字段，不升 `AGENT_MIRROR_SCHEMA`；旧镜像没有这个字段时，CLI 退回按 `created_at` 排。
 
 ### 约定 1：配置项 `goals`
 
@@ -55,9 +59,10 @@
 
 参数：
 
-- `since`：默认 `7d`，同现有筛选语法
-- `category`：默认 `bookmarks`（可选 `likes`、`all`）
+- `category`：默认 `bookmarks`，可选 `likes`（两者的收藏顺序不能互相比较，所以一次只看一类）
 - `limit`：默认 30 组
+
+队列 = 该类别里还没有分诊标签的条目，**按收藏顺序从新到旧**。没有时间窗口：没过的就是没过的；积压的老收藏排在后面，`pending` 告诉你一共还有多少。
 
 返回：
 
@@ -69,7 +74,7 @@
   "groups": [
     {
       "key": "url:academy.claude.com/courses/…",        // 分组依据
-      "items": [ /* AgentTweet，组内最新的在前 */ ],
+      "items": [ /* 精简的 AgentTweet（同 search_tweets：正文截到 500 字，对话串只给条数），组内最新收藏的在前 */ ],
       "saved_count": 5,                                 // 这份资料一共被收藏/点赞了几次（含已过的）
       "already": { "tag": "参考", "ids": ["…"] }       // 同组里已经过过的结论，没有则 null
     }
@@ -77,11 +82,11 @@
 }
 ```
 
-分组规则（任一相同即同组）：引用的同一条推（`quoted.id`）、正文里同一个外部链接（去掉协议、`www.`、追踪参数）、同一个 X 长文（`x.com/i/article/<id>`）。只有 `t.co` 链接、没有其他线索的推各自成组。
+分组规则（任一相同即同组）：引用的同一条推（`quoted.id`）、正文里同一个外部链接（去掉协议、`www.`、追踪参数）、同一个 X 长文（`x.com/i/article/<id>`）。每条推自身也算一份资料（`status:<id>`），所以引用或链接一条已收藏的推，会和它分到一组。只有 `t.co` 链接、没有其他线索的推各自成组。正文里超过 3 个不同链接的推（资源清单）不按链接分组，否则一条清单会把它提到的所有资料串成一组。只有域名、没有路径的链接（如 `github.com/`）不参与分组。
 
 `saved_count` 按全部历史统计，用来提示"这个你已经收了 5 次"。`already` 让模型对重复收藏直接沿用上次的结论，不用重新判断。
 
-对应 CLI：`xmark triage [--since 7d] [--category …] [--limit 30] [-f text|md|json]`，输出同一份数据。
+对应 CLI：`xmark triage [--category bookmarks|likes] [--limit 30] [-f text|md|json]`，输出同一份数据。
 
 ### 约定 4：MCP prompt `triage`
 
@@ -102,11 +107,12 @@
 
 ### 要改的文件与测试
 
+- `packages/utils/agent-mirror.ts`：`AgentTweet.sort_index`，`toAgentTweet` 映射，`AGENT_README` 字段说明；`agent-mirror.test.ts`。
 - `packages/cli/src/data.ts`：读写 `goals`、`triage_tags` 配置。
 - `packages/cli/src/triage.ts`（新）：队列、分组、`saved_count`、`already`；`triage.test.ts` 用 `fixture.test-helper.ts` 造镜像。
 - `packages/cli/src/mcp.ts`：`triage_queue` 工具、`triage` prompt；`mcp.test.ts` 更新工具清单。
 - `packages/cli/src/cli.ts`：`triage`、`goals` 命令；`cli.test.ts`。
-- 文档：`docs/agent-access.md`、`packages/cli/README.md` 的工具表和命令表，`AGENT_README` 不变（镜像格式没改）。
+- 文档：`docs/agent-access.md`、`packages/cli/README.md` 的工具表、命令表和镜像字段说明。
 
 ## 第二期（第一期用几天后再定）
 

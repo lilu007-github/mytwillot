@@ -55,6 +55,7 @@ describe('MCP server', () => {
       'search_tweets',
       'stats',
       'trends',
+      'triage_queue',
     ])
     // Everything but propose_changes is read-only; that one only queues a
     // file for review and never destroys anything.
@@ -64,9 +65,26 @@ describe('MCP server', () => {
         .map((t) => [t.name, t.annotations?.destructiveHint]),
     ).toEqual([['propose_changes', false]])
     const { prompts } = await client.listPrompts()
-    expect(prompts.map((p) => p.name).sort()).toEqual(['digest', 'organize'])
+    expect(prompts.map((p) => p.name).sort()).toEqual([
+      'digest',
+      'organize',
+      'triage',
+    ])
+    const triage = await client.getPrompt({ name: 'triage', arguments: {} })
+    expect(JSON.stringify(triage.messages)).toContain('propose_changes')
     const organize = await client.getPrompt({ name: 'organize', arguments: {} })
     expect(JSON.stringify(organize.messages)).toContain('unsorted=true')
+  })
+
+  it('serves the triage queue with clipped items and the verdict tags', async () => {
+    const client = await connect()
+    const q = await call(client, 'triage_queue', {})
+    expect(q.goals).toEqual([])
+    expect(q.tags).toEqual({ act: '马上用', ref: '参考', skip: '放过' })
+    expect(q.pending).toBe(2)
+    expect(q.groups.map((g: any) => g.items[0].id)).toEqual(['1', '2'])
+    expect(q.groups[0].items[0].text.length).toBeLessThan(510)
+    expect(q.groups[0].items[0].thread_length).toBe(1)
   })
 
   it('searches with clipped text and returns full records on demand', async () => {
