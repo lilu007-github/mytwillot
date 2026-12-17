@@ -105,6 +105,6 @@ Imported as `utils` (`"utils": "workspace:*"`), e.g. `import { StorageKeys } fro
 
 ## Specs & workflow (`.kiro/`)
 
-`.kiro/steering/` holds product/tech/structure/workflow guidance; `.kiro/specs/<feature>/` holds `requirements.md` + `design.md` + `tasks.md` per feature (multi-account-support, universal-folders, user-grid-view, agent-access). For medium/large features, update the relevant spec before/alongside implementation (see `.kiro/steering/workflow.md`); small changes (UI tweaks, bug fixes, copy) go straight to code. Conventional commits (`feat:`/`fix:`/`refactor:`/`docs:`).
+`.kiro/steering/` holds product/tech/structure/workflow guidance. Decide by what a change touches (see `.kiro/steering/workflow.md`): bug fixes, UI tweaks, copy and refactors go straight to code, with a test as the spec. Anything that sets a **contract** — shared file formats, MCP tools / CLI commands / config keys, trust boundaries, persisted storage — gets a one-page `.kiro/specs/<feature>/spec.md` (problem, non-goals, contracts, key decisions, files and tests, open questions) that the user reviews before code is written. Older specs (multi-account-support, universal-folders, user-grid-view, agent-access) keep their `requirements.md` + `design.md` + `tasks.md` layout. Conventional commits (`feat:`/`fix:`/`refactor:`/`docs:`).
 
 `docs/req-res/` contains real captured Twitter GraphQL request/response samples — reference these when writing or debugging parsers.

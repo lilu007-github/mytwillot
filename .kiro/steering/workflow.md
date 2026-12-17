@@ -1,57 +1,52 @@
 # Feature Development Workflow
 
-## When Adding New Functionality
+Decide by **what the change touches**, not by how big it is.
 
-Before implementing a new feature, assess its scope and determine the appropriate workflow:
+## Straight to code (no spec)
 
-### Small Changes (no spec update needed)
-- UI tweaks, styling adjustments
-- Adding/removing a column in an existing grid
-- Bug fixes
-- Copy changes
+Bug fixes, UI tweaks, copy, refactors, internal changes nobody else depends on.
 
-→ Implement directly.
+→ The spec is a test: write one that reproduces the problem or pins the behavior, then make it pass.
 
-### Medium Changes (update existing spec)
-- New filter or sort option
-- New export format
-- New bulk action
-- New UI component within an existing page
+## One-page spec first
 
-→ Steps:
-1. Add new requirement(s) to the relevant `requirements.md`
-2. Update `design.md` if the change affects data flow or component structure
-3. Append new task group to `tasks.md` (don't rewrite completed tasks)
-4. Implement the tasks
+Anything that sets a **contract** — something another program, another part of the repo, or the user's stored data depends on:
 
-### Large Changes (full spec cycle)
-- New page or major view
-- New data model or storage layer
-- New background process or API integration
-- Cross-extension shared feature
+- File formats shared by writer and reader (agent mirror, proposals, anything under the mirror folder)
+- MCP tool names, parameters and annotations; CLI commands and config keys
+- Trust boundaries (page world → content script → background; CLI never edits user data without review)
+- Persisted storage (IndexedDB schema, `chrome.storage` keys)
+- New pages or background processes that other features will build on
 
 → Steps:
-1. Create a new spec folder under `.kiro/specs/<feature-name>/`
-2. Write `requirements.md` with user stories and acceptance criteria
-3. Write `design.md` with architecture, components, and data flow
-4. Write `tasks.md` with implementation steps
-5. Implement task by task
 
-## Spec Maintenance Rules
+1. Write `.kiro/specs/<feature>/spec.md`, one page:
+   - **Problem** — what it solves, for whom
+   - **Not doing** — explicit non-goals
+   - **Contracts** — formats, names, parameters, config, with examples
+   - **Key decisions** — each with its reason
+   - **Files and tests** — where the change lands
+   - **Open questions**
+2. The user reviews it (a couple of minutes) before code is written.
+3. Implement with tests. If a decision changes along the way, update the spec in the same change.
 
-- Specs are living documents — update them when features evolve
-- Completed tasks stay in `tasks.md` as history (marked done)
-- New tasks are appended at the bottom in a new group with a date heading
-- Keep requirements atomic: one behavior per requirement
-- Design docs reference file paths so they stay navigable
+Commit the spec separately from the implementation.
 
-## When Unsure About Scope
+## Existing specs
 
-If the user describes a feature and the scope is ambiguous, ask:
-> "This sounds like a [small/medium/large] change. Want me to go straight to implementation, or should I update the spec first?"
+`multi-account-support`, `universal-folders`, `user-grid-view` and `agent-access` use the older `requirements.md` + `design.md` + `tasks.md` layout. Keep them; when extending one of those features, update its `design.md` (and add requirements if behavior changes) rather than converting it. New features use `spec.md`.
 
-## Commit Conventions
+## Spec maintenance
 
-- Stage and commit after completing a logical unit of work
-- Use conventional commit messages: `feat:`, `fix:`, `refactor:`, `docs:`
-- Commit spec updates separately from implementation when both change
+- Specs describe what is true now; update them when the feature changes.
+- Reference file paths so they stay navigable.
+- Don't keep task checklists — the code and git history are the record.
+
+## When unsure
+
+If it's unclear whether a change sets a contract, ask:
+> "This touches [X], which [Y] depends on. Want a one-page spec first, or straight to code?"
+
+## Commits
+
+Conventional commits: `feat:`, `fix:`, `refactor:`, `docs:`. See CLAUDE.md for gates and push rules.
