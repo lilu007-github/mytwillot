@@ -111,6 +111,14 @@ function fillMissing(target: Record<string, any>, values: Record<string, any>) {
   }
 }
 
+/** Missing, or a list whose entries lack the legacy `indices` field. */
+function isStubList(list: unknown): boolean {
+  return (
+    !Array.isArray(list) ||
+    list.some((entry) => !isObject(entry) || !Array.isArray(entry.indices))
+  )
+}
+
 function normalizeUser(user: Record<string, any>) {
   if (!isObject(user.core) || typeof user.core.screen_name !== 'string') {
     return
@@ -183,12 +191,20 @@ function normalizeTweet(tweet: Record<string, any>) {
   if (!isObject(legacy.entities)) {
     legacy.entities = {}
   }
-  fillMissing(legacy.entities, {
+  const entities = {
     urls: tweet.url_entities,
     user_mentions: tweet.mention_entities,
     hashtags: details.hashtag_entities,
     symbols: details.cashtag_entities,
-  })
+  }
+  for (const [key, value] of Object.entries(entities)) {
+    // The new legacy.entities lists are stubs too (urls carry only
+    // {expanded_url}, no short url or indices), so link expansion would find
+    // nothing to replace. Real legacy entries always have indices.
+    if (Array.isArray(value) && isStubList(legacy.entities[key])) {
+      legacy.entities[key] = value
+    }
+  }
   if (media.length > 0) {
     // The new legacy.entities.media is a stub ({expanded_url} only).
     legacy.entities.media = media

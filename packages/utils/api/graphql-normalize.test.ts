@@ -205,6 +205,53 @@ describe('normalizeGraphQLResponse: bookmarks (BookmarkTimeline)', () => {
     )
   })
 
+  it('expands links when the new legacy entities are stubs', () => {
+    const stubbed = tweet('3010', user('2001', 'alice'), {
+      details: {
+        created_at_ms: 1796916466000,
+        full_text: 'https://t.co/art',
+        display_text_range: [0, 16],
+        hashtag_entities: [],
+        cashtag_entities: [],
+      },
+      legacy: {
+        conversation_id_str: '3010',
+        // What X sends: only expanded_url, no short url or indices.
+        entities: { urls: [{ expanded_url: 'https://x.com/i/article/9' }] },
+        lang: 'zxx',
+      },
+      url_entities: [
+        {
+          url: 'https://t.co/art',
+          expanded_url: 'https://x.com/i/article/9',
+          display_url: 'x.com/i/article/9',
+          indices: [0, 16],
+        },
+      ],
+    })
+    const {
+      docs: [doc],
+    } = parseTimelineToRecords(
+      {
+        data: {
+          bookmark_timeline_v2: {
+            timeline: {
+              instructions: [
+                {
+                  __typename: 'TimelineAddEntries',
+                  entries: [item('tweet-3010', stubbed)],
+                },
+              ],
+            },
+          },
+        },
+      },
+      'bookmarks',
+      OWNER,
+    )
+    expect(doc.full_text).toBe('https://x.com/i/article/9')
+  })
+
   it('handles tweets without links or media', () => {
     const doc = docs[1]
     expect(doc.full_text).toBe('plain')

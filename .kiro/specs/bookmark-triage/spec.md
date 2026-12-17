@@ -20,7 +20,7 @@
 
 ### 前置修复：链接展开
 
-镜像里最近的收藏，正文链接仍是 `t.co` 短链（2026-12 X 换新接口后），重复识别和人读都依赖真实网址。先查清并修好：新接口的 `url_entities` → `legacy.entities.urls[].expanded_url` → `replaceWithExpandedUrl`。属于 bug 修复，带测试单独提交。
+镜像里最近被动抓到的收藏，正文链接仍是 `t.co` 短链，重复识别和人读都依赖真实网址。原因（2026-12-17 用真实响应确认）：新接口的 `legacy.entities.urls` 是占位，只有 `expanded_url`，没有 `url` 和 `indices`；转换器只补缺失字段，于是保留了占位，展开时找不到短链。已修：`graphql-normalize.ts` 把缺 `indices` 的实体列表当占位，用 `url_entities` 等完整列表替换。图片附带的 `t.co`（`media_entities2`）与老接口一致，不展开。已有的数据要重新同步才会更新。
 
 ### 约定 1：配置项 `goals`
 
