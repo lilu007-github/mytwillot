@@ -167,7 +167,7 @@ function meetsCriteria(
   tweet: Tweet,
   options: QueryOptions,
   category = '',
-  folder = '',
+  folder: string | string[] = '',
   user_id = '',
   dataType = 'bookmarks',
   tag = '',
@@ -193,7 +193,10 @@ function meetsCriteria(
   } else {
     // Exact match: folder names are case-sensitive ("Work" and "work" are
     // distinct folders), consistent with the folder index lookups.
-    folderFilter = !folder || tweet.folder === folder
+    // Several names = a folder and its subfolders.
+    folderFilter = Array.isArray(folder)
+      ? folder.includes(tweet.folder)
+      : !folder || tweet.folder === folder
   }
 
   return (
@@ -228,7 +231,7 @@ function getOwnerRange(
 export async function findRecords(
   keyword = '',
   category = '',
-  folder = '',
+  folder: string | string[] = '',
   lastId = '',
   pageSize = 100,
   dataType = 'bookmarks',

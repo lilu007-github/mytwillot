@@ -1,7 +1,7 @@
 import { createEffect, on } from 'solid-js'
 
 import { findUsers, type StoredUser } from 'utils/db/users'
-import { UNSORTED_FOLDER } from 'utils/types'
+import { type Folder, UNSORTED_FOLDER } from 'utils/types'
 import {
   gridState,
   setUsers,
@@ -12,22 +12,25 @@ import {
 } from './gridStore'
 import { sortUsers } from './gridLogic'
 import { folderState } from '~/stores/folders'
+import { withDescendants } from '~/libs/folder-tree'
 
 /**
  * Apply folder filtering to a list of users based on the active folder selection.
  * - null: no filter (show all)
  * - UNSORTED_FOLDER: show users with no folder assigned
- * - folder name: show users assigned to that folder
+ * - folder name: show users assigned to that folder or its subfolders
  */
 export function filterByFolder(
   users: StoredUser[],
   activeFolder: string | null,
+  folders: Folder[] = [],
 ): StoredUser[] {
   if (activeFolder === null) return users
   if (activeFolder === UNSORTED_FOLDER) {
     return users.filter((u) => !u.folder)
   }
-  return users.filter((u) => u.folder === activeFolder)
+  const names = withDescendants(activeFolder, folders)
+  return users.filter((u) => names.includes(u.folder))
 }
 
 function toStoredRelationship(relationship: 'followers' | 'following') {
@@ -56,6 +59,7 @@ export function useGridData(): void {
         gridState.sort,
         gridState.dataVersion,
         folderState.activeFolder,
+        folderState.folders,
       ],
       async () => {
         setIsLoading(true)
@@ -69,7 +73,11 @@ export function useGridData(): void {
             0,
           )
 
-          const filtered = filterByFolder(allUsers, folderState.activeFolder)
+          const filtered = filterByFolder(
+            allUsers,
+            folderState.activeFolder,
+            folderState.folders,
+          )
           const sorted = sortUsers(filtered, gridState.sort)
           const { page, pageSize } = gridState
           const start = (page - 1) * pageSize

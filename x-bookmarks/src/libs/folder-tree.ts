@@ -32,6 +32,16 @@ export function buildFolderTree(folders: Folder[]): FolderTreeNode[] {
   return build('__root__', 0)
 }
 
+/** A folder's name followed by the names of all its descendants. */
+export function withDescendants(name: string, folders: Folder[]): string[] {
+  const names = new Set([name])
+  // A Set iterates over names added while looping, and skips repeats.
+  for (const parent of names) {
+    for (const f of folders) if (f.parent_id === parent) names.add(f.name)
+  }
+  return [...names]
+}
+
 /**
  * Roll a folder's own count up with all of its descendants' counts so a
  * parent folder reflects everything filed under it.

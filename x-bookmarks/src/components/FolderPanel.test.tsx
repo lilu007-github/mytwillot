@@ -43,6 +43,7 @@ beforeEach(async () => {
   await putRaw(TWEETS_TABLE_NAME_V2, [
     makePost('111', '1', { folder: 'AI' }),
     makePost('111', '2', { folder: 'AI' }),
+    makePost('111', '3', { folder: 'Agents' }),
   ])
   await initFolders('bookmark')
   render(() => (
@@ -133,5 +134,26 @@ describe('clicking a folder', () => {
     fireEvent.click(screen.getByText('Unsorted'))
     expect(opened).toEqual(['Money', UNSORTED_FOLDER])
     expect(folderState.activeFolder).toBeNull()
+  })
+})
+
+describe('folder counts', () => {
+  it('include subfolders, like the Collections page', () => {
+    cleanup()
+    const count = (name: string) =>
+      row(name).querySelector('span.text-right')!.textContent
+    render(() => (
+      <FolderPanel
+        scope="bookmark"
+        unsortedCount={0}
+        isOpen={true}
+        onToggle={() => {}}
+      />
+    ))
+    expect([count('AI'), count('Agents'), count('Money')]).toEqual([
+      '3',
+      '1',
+      '0',
+    ])
   })
 })

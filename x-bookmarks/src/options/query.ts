@@ -6,12 +6,18 @@ import { untrack } from 'solid-js/web'
 
 import { findRecords } from 'utils/db/tweets'
 
+import { UNSORTED_FOLDER } from 'utils/types'
+
+import { withDescendants } from '../libs/folder-tree'
+import { folderState } from '../stores/folders'
 import dataStore from './store'
+
+let latestQuery = 0
 
 export async function query(
   keyword = '',
   category = '',
-  folder = '',
+  folder: string | string[] = '',
   lastId = '',
   limit = 100,
   append = false,
@@ -20,6 +26,7 @@ export async function query(
 ) {
   const [store, setStore] = dataStore
   const start = new Date().getTime()
+  const id = ++latestQuery
   const tweets = await findRecords(
     keyword,
     category,
@@ -29,6 +36,8 @@ export async function query(
     dataType,
     tag,
   )
+  // A newer query started meanwhile; don't overwrite its results.
+  if (id !== latestQuery) return
   setStore('hasMore', tweets.length === limit)
   if (append) {
     if (tweets.length > 0) {
@@ -49,7 +58,10 @@ export async function queryByCondition(append = false) {
   query(
     store.keyword,
     store.category,
-    store.folder,
+    // A folder includes its subfolders, like its count does.
+    store.folder && store.folder !== UNSORTED_FOLDER
+      ? withDescendants(store.folder, folderState.folders)
+      : store.folder,
     append ? tweets[tweets.length - 1]?.tweet_id || '' : '',
     store.pageSize,
     append,

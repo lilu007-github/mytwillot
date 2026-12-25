@@ -13,6 +13,8 @@ import {
 } from '../stores/folders'
 import {
   buildFolderTree,
+  rolledCount,
+  withDescendants,
   type FolderTreeNode as TreeNode,
 } from '../libs/folder-tree'
 import { countFor } from '../libs/counts'
@@ -149,28 +151,12 @@ export default function FolderPanel(props: FolderPanelProps) {
     return `${effects.join(', ')}.`
   }
 
-  // A node cannot be moved under itself or its own descendants.
-  const descendantsOf = (name: string): Set<string> => {
-    const out = new Set<string>()
-    const walk = (n: string) => {
-      for (const f of folderState.folders) {
-        if (f.parent_id === n && !out.has(f.name)) {
-          out.add(f.name)
-          walk(f.name)
-        }
-      }
-    }
-    walk(name)
-    return out
-  }
-
   const renderNode = (node: TreeNode) => {
     const folder = node.folder
-    const forbidden = createMemo(() => {
-      const set = descendantsOf(folder.name)
-      set.add(folder.name)
-      return set
-    })
+    // A node cannot be moved under itself or its own descendants.
+    const forbidden = createMemo(
+      () => new Set(withDescendants(folder.name, folderState.folders)),
+    )
     return (
       <li class="select-none">
         <Show
@@ -178,7 +164,7 @@ export default function FolderPanel(props: FolderPanelProps) {
           fallback={
             <div
               class="flex w-full items-center p-1"
-              style={{ 'padding-left': `${1.75 + node.depth * 1}rem` }}
+              style={{ 'padding-left': `${2.75 + node.depth}rem` }}
             >
               <input
                 type="text"
@@ -201,11 +187,13 @@ export default function FolderPanel(props: FolderPanelProps) {
                 ? 'bg-blue-50 text-blue-500 dark:bg-blue-900/20'
                 : ''
             }`}
-            style={{ 'padding-left': `${1.75 + node.depth * 1}rem` }}
+            style={{ 'padding-left': `${2.75 + node.depth}rem` }}
             onClick={() => handleFolderClick(folder.name)}
             onDblClick={(e) => handleRenameStart(folder.name, e)}
           >
-            <span class="truncate">{folder.name}</span>
+            <span class={`truncate ${node.depth ? 'text-sm opacity-80' : ''}`}>
+              {folder.name}
+            </span>
             <div class="ml-2 hidden flex-1 items-center justify-end gap-2 group-hover:flex">
               <select
                 class="max-w-[6rem] rounded border border-gray-300 bg-white text-xs dark:border-gray-600 dark:bg-gray-800"
@@ -245,7 +233,11 @@ export default function FolderPanel(props: FolderPanelProps) {
               </button>
             </div>
             <span class="mr-1 flex-1 items-center text-right text-xs font-medium opacity-60 group-hover:hidden">
-              {countFor(folderState.folderCounts, folder.name)}
+              {rolledCount(
+                folder.name,
+                folderState.folders,
+                folderState.folderCounts,
+              )}
             </span>
           </div>
         </Show>
@@ -258,7 +250,7 @@ export default function FolderPanel(props: FolderPanelProps) {
           />
         </Show>
         <Show when={node.children.length > 0}>
-          <ul class="space-y-1">
+          <ul>
             <For each={node.children}>{(child) => renderNode(child)}</For>
           </ul>
         </Show>
