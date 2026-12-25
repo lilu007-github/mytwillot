@@ -13,6 +13,8 @@ import {
 } from '../stores/folders'
 import {
   buildFolderTree,
+  flattenTree,
+  optionLabel,
   rolledCount,
   sameFolders,
   sortFolders,
@@ -217,16 +219,16 @@ export default function FolderPanel(props: FolderPanelProps) {
                   (top level)
                 </option>
                 <For
-                  each={folderState.folders.filter(
-                    (f) => !forbidden().has(f.name),
+                  each={flattenTree(tree()).filter(
+                    (n) => !forbidden().has(n.folder.name),
                   )}
                 >
-                  {(f) => (
+                  {(n) => (
                     <option
-                      value={f.name}
-                      selected={folder.parent_id === f.name}
+                      value={n.folder.name}
+                      selected={folder.parent_id === n.folder.name}
                     >
-                      {f.name}
+                      {optionLabel(n)}
                     </option>
                   )}
                 </For>

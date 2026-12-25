@@ -1,6 +1,7 @@
 import { type Component, For, Show, createSignal } from 'solid-js'
 
 import Modal from '~/components/Modal'
+import { folderChoices } from '~/libs/folder-tree'
 import { folderState, moveEntitiesToFolder } from '~/stores/folders'
 
 export interface MoveToFolderDialogProps {
@@ -65,12 +66,18 @@ const MoveToFolderDialog: Component<MoveToFolderDialogProps> = (props) => {
           }
         >
           <ul class="divide-y divide-gray-100 dark:divide-gray-700">
-            <For each={folderState.folders}>
-              {(folder) => (
+            <For
+              each={folderChoices(
+                folderState.folders,
+                folderState.folderCounts,
+              )}
+            >
+              {({ folder, depth }) => (
                 <li>
                   <button
                     type="button"
                     class="w-full px-3 py-2.5 text-left text-sm text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:text-gray-200 dark:hover:bg-gray-700"
+                    style={{ 'padding-left': `${0.75 + depth * 1.25}rem` }}
                     disabled={isMoving()}
                     onClick={() => handleSelectFolder(folder.name)}
                   >

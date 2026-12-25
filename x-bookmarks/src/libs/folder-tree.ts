@@ -62,6 +62,24 @@ export function buildFolderTree(folders: Folder[]): FolderTreeNode[] {
   return build('__root__', 0)
 }
 
+/** The tree as a list, each folder followed by its subfolders. */
+export function flattenTree(nodes: FolderTreeNode[]): FolderTreeNode[] {
+  return nodes.flatMap((n) => [n, ...flattenTree(n.children)])
+}
+
+/** Folders for a picker, in the order the sidebar shows them. */
+export function folderChoices(
+  folders: Folder[],
+  counts: Record<string, number>,
+): FolderTreeNode[] {
+  return flattenTree(buildFolderTree(sortFolders(folders, counts)))
+}
+
+/** Label for an <option>, which can only be indented with text. */
+export function optionLabel(node: FolderTreeNode): string {
+  return '\u00a0'.repeat(node.depth * 4) + node.folder.name
+}
+
 /** A folder's name followed by the names of all its descendants. */
 export function withDescendants(name: string, folders: Folder[]): string[] {
   const names = new Set([name])

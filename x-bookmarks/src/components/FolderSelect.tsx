@@ -1,5 +1,6 @@
-import { For, Show, createMemo, createSignal } from 'solid-js'
+import { For, Show, createMemo, createSignal, untrack } from 'solid-js'
 
+import { folderChoices, optionLabel } from '../libs/folder-tree'
 import { IconFolderMove } from './Icons'
 import { folderState, moveTweetToFolder } from '../stores/folders'
 
@@ -43,13 +44,18 @@ export default function FolderSelect(props) {
             }}
           >
             <option value="">Choose a folder</option>
-            <For each={folderState.folders}>
-              {(folder) => (
+            {/* Untracked: the order must not change while the list is open. */}
+            <For
+              each={untrack(() =>
+                folderChoices(folderState.folders, folderState.folderCounts),
+              )}
+            >
+              {(node) => (
                 <option
-                  selected={folder.name === tweet().folder}
-                  value={folder.name}
+                  selected={node.folder.name === tweet().folder}
+                  value={node.folder.name}
                 >
-                  {folder.name}
+                  {optionLabel(node)}
                 </option>
               )}
             </For>
