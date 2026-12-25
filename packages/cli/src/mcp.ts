@@ -19,6 +19,7 @@ import { getTweets, searchTweets } from './query'
 import { stats, trends } from './trends'
 import { listProposals, writeProposal } from './proposals'
 import { MAX_SQL_ROWS, openIndex, SCHEMA_DOC, type XMarkIndex } from './sqlite'
+import { findBooks, scanBooks } from './books'
 import { readGoals, TRIAGE_CATEGORIES, triageQueue } from './triage'
 
 const CATEGORY = z
@@ -368,6 +369,27 @@ export function createServer(dir: string, account?: string) {
     },
   )
 
+  server.registerTool(
+    'find_books',
+    {
+      title: 'Find books in my library',
+      description:
+        'Check whether the user already has books, by title, in their local ebook folders (file names only; contents are never read). Pass the titles you found in tweets, optionally with the author; if a book has both a Chinese and an English title, pass both as separate queries. match: exact = they have it; possible = similar name, check title and author before saying so. No matches = not in the library. path is relative to the library folder.',
+      inputSchema: {
+        queries: z.array(z.string().min(1).max(300)).min(1).max(30),
+      },
+      annotations: READ_ONLY,
+    },
+    async ({ queries }) => {
+      const { books, notes } = scanBooks()
+      return result({
+        total: books.length,
+        notes,
+        results: books.length ? findBooks(books, queries) : [],
+      })
+    },
+  )
+
   server.registerPrompt(
     'triage',
     {
@@ -396,6 +418,7 @@ export function createServer(dir: string, account?: string) {
               'If goals is empty, ask me for my 2-5 current goals first and suggest saving them with `xmark goals add <file>`. ' +
               'For each group give a verdict: act (directly serves a current goal; at most 3 per session, demote the rest to ref), ref (useful later), or skip (unrelated to my goals, or saved out of fear of missing out). ' +
               'Every reason must cite the specific goal it serves or does not. Mention repeats ("saved N times") and reuse an earlier verdict when already is set. ' +
+              'If any items name specific books, call find_books once with all the titles and note the answer in the reason: exact = already have it (give the path), possible = may have it (give the file name), none = not in the library. If it has no folders configured, skip this. Owning a book does not change the verdict. ' +
               'Show a table: #, link, one-line gist, verdict, reason. Wait for my corrections. ' +
               'After I confirm, call propose_changes adding the matching tag from tags to every item in each group (reason = the verdict reason), titled "Triage <today> (<n> items)", ' +
               'and remind me to apply it in the extension: Export → Agent access → Proposals.',

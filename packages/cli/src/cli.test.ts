@@ -269,3 +269,31 @@ describe('triage and goals', () => {
     ).rejects.toThrow(/--category must be one of: bookmarks, likes/)
   })
 })
+
+describe('books', () => {
+  it('adds a folder, finds titles, lists duplicates, removes it', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'xmark-books-'))
+    for (const f of ['Quiet Rivers.pdf', 'Quiet Rivers.epub', 'Kites.pdf']) {
+      writeFileSync(join(dir, f), '')
+    }
+    expect(await run(['books'])).toMatch(/No book folders/)
+    await expect(run(['books', 'add', join(dir, 'gone')])).rejects.toThrow(
+      /Not a folder/,
+    )
+    expect(await run(['books', 'add', dir])).toBe(
+      `Added ${dir} (1 book folder)`,
+    )
+    expect(await run(['books'])).toBe(`${dir}\n3 books: pdf 2, epub 1`)
+    expect(await run(['books', 'find', 'Quiet', 'Rivers'])).toMatch(
+      /^exact: Quiet Rivers \[/,
+    )
+    expect(await run(['books', 'find', 'Loud Seas'])).toBe(
+      'Not found in 3 books.',
+    )
+    expect(await run(['books', 'dupes'])).toMatch(
+      /^Quiet Rivers {2}\(different formats\)/,
+    )
+    expect(await run(['books', 'rm', dir])).toMatch(/0 book folders/)
+    await expect(run(['books', 'nope'])).rejects.toThrow(/Usage: xmark books/)
+  })
+})

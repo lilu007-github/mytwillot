@@ -1,7 +1,11 @@
 import { describe, it, expect } from 'vitest'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 
+import { updateConfig } from './data'
 import { createServer } from './mcp'
 import { at, folder, storedTweet, writeMirror } from './fixture.test-helper'
 
@@ -46,6 +50,7 @@ describe('MCP server', () => {
     const client = await connect()
     const { tools } = await client.listTools()
     expect(tools.map((t) => t.name).sort()).toEqual([
+      'find_books',
       'get_tweets',
       'list_folders',
       'list_tags',
@@ -72,6 +77,7 @@ describe('MCP server', () => {
     ])
     const triage = await client.getPrompt({ name: 'triage', arguments: {} })
     expect(JSON.stringify(triage.messages)).toContain('propose_changes')
+    expect(JSON.stringify(triage.messages)).toContain('find_books')
     const organize = await client.getPrompt({ name: 'organize', arguments: {} })
     expect(JSON.stringify(organize.messages)).toContain('unsorted=true')
   })
@@ -85,6 +91,39 @@ describe('MCP server', () => {
     expect(q.groups.map((g: any) => g.items[0].id)).toEqual(['1', '2'])
     expect(q.groups[0].items[0].text.length).toBeLessThan(510)
     expect(q.groups[0].items[0].thread_length).toBe(1)
+  })
+
+  it('finds books in the configured folders', async () => {
+    const client = await connect()
+    const queries = ['Quiet Rivers', 'Loud Seas']
+    const none = await call(client, 'find_books', { queries })
+    expect(none).toMatchObject({ total: 0, results: [] })
+    expect(none.notes[0]).toContain('xmark books add')
+
+    const dir = mkdtempSync(join(tmpdir(), 'xmark-books-'))
+    writeFileSync(join(dir, 'Quiet Rivers.epub'), '')
+    updateConfig({ books: [dir] })
+    try {
+      const res = await call(client, 'find_books', { queries })
+      expect(res).toMatchObject({ total: 1, notes: [] })
+      expect(res.results).toEqual([
+        {
+          query: 'Quiet Rivers',
+          matches: [
+            {
+              title: 'Quiet Rivers',
+              author: null,
+              format: 'epub',
+              path: 'Quiet Rivers.epub',
+              match: 'exact',
+            },
+          ],
+        },
+        { query: 'Loud Seas', matches: [] },
+      ])
+    } finally {
+      updateConfig({ books: [] })
+    }
   })
 
   it('searches with clipped text and returns full records on demand', async () => {

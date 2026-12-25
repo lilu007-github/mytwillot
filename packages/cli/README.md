@@ -69,6 +69,8 @@ xmark propose plan.json                          # queue folder/tag changes for 
 xmark proposals                                  # proposals not yet reviewed
 xmark goals add ~/notes/goals.md                 # files triage judges by
 xmark triage                                     # untriaged saves, repeats grouped
+xmark books add ~/Books                          # ebook folders to check titles against
+xmark books find "High Output Management"        # do I already have it?
 ```
 
 Search uses a SQLite FTS5 index built from the mirror on first use and
@@ -132,6 +134,23 @@ goals, and queues the tags with `propose_changes` for review. Save order
 comes from the mirror's `sort_index`; mirrors written before it existed fall
 back to post time.
 
+## Books
+
+`xmark books add <folder>` registers local ebook folders (stored in
+`~/.config/xmark/config.json` under `books`), so triage can tell you when a
+recommended book is already on your disk. Folders are scanned recursively for
+`pdf`, `epub`, `mobi` and `azw3` on every call. Only file names are read,
+never contents, so cloud folders (OneDrive, iCloud) don't start downloading,
+and nothing in the folder is changed.
+
+- `xmark books`: folders, totals, skipped folders
+- `xmark books find <title>`: `exact` = you have it; `possible` = similar
+  name, check it yourself
+- `xmark books dupes`: files with the same title (lists only)
+
+Names and paths of matching books are shown to the model through `find_books`;
+the full list is not.
+
 ## Report and digest
 
 `xmark report` (no AI) lists what was saved in a window (default `--since
@@ -157,6 +176,7 @@ times, not when you saved them.
 | `stats` | Totals by category/month, top authors/folders/tags |
 | `trends` | Per-period top terms (Chinese + English), hashtags, authors; rising terms |
 | `query_sql` | Read-only SQL over the index (schema in the tool description) |
+| `find_books` | Which of the given titles are already in the user's local ebook folders (file names only) |
 | `triage_queue` | Untriaged saves, newest first, repeats grouped, plus the user's goal files and verdict tag names |
 | `propose_changes` | Queue folder/tag changes for review in the extension (the only write; never touches data) |
 

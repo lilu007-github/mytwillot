@@ -52,6 +52,8 @@ export interface XMarkConfig {
   data?: string
   /** Files describing the user's goals, read by triage (`xmark goals`). */
   goals?: string[]
+  /** Local ebook folders, only listed, never opened (`xmark books`). */
+  books?: string[]
   /** Tag names for triage verdicts; defaults in triage.ts. */
   triage_tags?: { act?: string; ref?: string; skip?: string }
 }

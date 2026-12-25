@@ -133,6 +133,18 @@ xmark triage                # 看还没过的书签（--category likes 看点赞
 
 标签名可以在 `~/.config/xmark/config.json` 的 `triage_tags` 里改。"收藏先后"来自镜像里的 `sort_index`，更新插件后重新镜像一次才有；之前的镜像按发布时间排。
 
+### 推荐的书，先查自己有没有
+
+告诉 XMark 你的电子书放在哪：
+
+```bash
+xmark books add ~/Books                      # 可以加多个文件夹，子文件夹也会扫
+xmark books find "High Output Management"    # 这本我有没有
+xmark books dupes                            # 疑似重复的文件，只列出不处理
+```
+
+之后过收藏时，推文里点名的书会标出"已有"（附位置）、"可能已有"或"书库里没有"。只看文件名，不打开文件，所以放在 OneDrive / iCloud 里也不会触发下载；书库里的文件不会被改动。查到的文件名和路径会给 Claude 看到，没查到的不会。
+
 ### 每周阅读周报
 
 `xmark report` 不调用 AI，直接列出这段时间（默认最近 7 天）收藏和点赞的内容，以及高频词、作者、文件夹和"上升词"。上升词是跟之前同样长度的几个时期比较出来的。
@@ -211,6 +223,7 @@ claude mcp add --scope user xmark -- node /绝对路径/mytwillot-1/packages/cli
 | `stats` | 按类型、月份统计，常收藏的作者、文件夹、标签 |
 | `trends` | 每个时期的高频词（中英文）、话题标签、作者，以及"上升词" |
 | `query_sql` | 只读 SQL，用于预设工具覆盖不到的分析；表结构写在工具说明里，agent 能直接看到 |
+| `find_books` | 查这些书名在不在你的本地书库里（只看文件名） |
 | `triage_queue` | 还没过的收藏（按收藏先后，重复的合成一组），附上你的目标文件和结论标签名，供过收藏用 |
 | `propose_changes` | 提交整理方案（移动文件夹、加减标签），要你在扩展里确认后才生效。这是唯一会写文件的工具，只写方案文件，不改数据 |
 

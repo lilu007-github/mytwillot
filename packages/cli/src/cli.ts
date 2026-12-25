@@ -1,4 +1,4 @@
-import { readFileSync, realpathSync } from 'node:fs'
+import { readFileSync, realpathSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
@@ -35,6 +35,7 @@ import { stats, trends, type Period } from './trends'
 import { listProposals, writeProposal } from './proposals'
 import { buildReport, findClaude, runDigest, scheduleDigest } from './digest'
 import { runMcpServer } from './mcp'
+import { duplicateBooks, findBooks, scanBooks, type Book } from './books'
 import {
   readGoals,
   TRIAGE_CATEGORIES,
@@ -71,6 +72,10 @@ Commands:
   triage                Saved items not yet triaged, newest saves first,
                         repeated saves of the same material grouped
   goals [add|rm <file>] Goal files triage judges by (list, add, remove)
+  books [add|rm <dir>]  Ebook folders to check saved book titles against
+                        (reads file names only)
+  books find <title>    Is this book already in them?
+  books dupes           Files that look like the same book
   mcp                   Run the MCP server on stdio (for Claude Code etc.)
 
 Filters (search, stats, trends):
@@ -200,6 +205,7 @@ export async function run(argv: string[]): Promise<string | null> {
   }
 
   if (command === 'goals') return goalsCommand(args, format)
+  if (command === 'books') return booksCommand(args, format)
 
   if (command === 'digest' && o.unschedule) return scheduleDigest(null, true)
 
@@ -470,6 +476,75 @@ function goalsCommand(args: string[], format: Format): string {
       return `${g.file}\n  ${g.note ? `(${g.note}) ` : ''}${first.trim()}`
     })
     .join('\n')
+}
+
+function booksCommand(args: string[], format: Format): string {
+  const usage =
+    'Usage: xmark books [add <folder> | rm <folder> | find <title> | dupes]'
+  const [action, ...rest] = args
+  const folders = readConfig().books || []
+
+  if (action === 'add' || action === 'rm') {
+    if (rest.length !== 1) throw new UsageError(usage)
+    const path = expandHome(rest[0])
+    const next = folders.filter((f) => expandHome(f) !== path)
+    if (action === 'add') {
+      if (!statSync(path, { throwIfNoEntry: false })?.isDirectory()) {
+        throw new UsageError(`Not a folder: ${path}`)
+      }
+      next.push(path)
+    } else if (next.length === folders.length) {
+      throw new UsageError(`Not a book folder: ${path}`)
+    }
+    updateConfig({ books: next })
+    return `${action === 'add' ? 'Added' : 'Removed'} ${path} (${next.length} book folder${next.length === 1 ? '' : 's'})`
+  }
+
+  const { books, notes } = scanBooks(folders)
+  const withNotes = (text: string) => [text, ...notes].join('\n')
+  const line = (b: Book) =>
+    `${b.title}${b.author ? ` — ${b.author}` : ''} [${b.format}]\n    ${b.path}`
+
+  if (action === 'find') {
+    // One title per call, so it works without quotes.
+    const query = rest.join(' ').trim()
+    if (!query) throw new UsageError(usage)
+    const results = findBooks(books, [query])
+    if (format === 'json') return json({ total: books.length, notes, results })
+    const { matches } = results[0]
+    return withNotes(
+      matches.map((m) => `${m.match}: ${line(m)}`).join('\n') ||
+        `Not found in ${books.length} books.`,
+    )
+  }
+  if (action === 'dupes') {
+    const groups = duplicateBooks(books)
+    if (format === 'json') return json({ total: books.length, notes, groups })
+    return withNotes(
+      groups
+        .map(
+          (g) =>
+            `${g.title}${g.formats_differ ? '  (different formats)' : ''}\n` +
+            g.books.map((b) => `    ${b.path}`).join('\n'),
+        )
+        .join('\n') || 'No duplicates.',
+    )
+  }
+  if (action) throw new UsageError(usage)
+
+  const formats: Record<string, number> = {}
+  for (const b of books) formats[b.format] = (formats[b.format] || 0) + 1
+  if (format === 'json') {
+    return json({ folders, total: books.length, formats, notes })
+  }
+  if (!folders.length) return notes.join('\n')
+  const counts = Object.entries(formats)
+    .sort((a, b) => b[1] - a[1])
+    .map(([k, n]) => `${k} ${n}`)
+    .join(', ')
+  return withNotes(
+    `${folders.join('\n')}\n${books.length} books${counts ? `: ${counts}` : ''}`,
+  )
 }
 
 function triageText(
