@@ -4,6 +4,7 @@ import { TAG_COLORS } from 'utils/types'
 import { tagState, createTag, deleteTag, setTagColor } from '../stores/tags'
 import dataStore from '../options/store'
 import { countFor } from '../libs/counts'
+import ConfirmDelete from './ConfirmDelete'
 import { IconTag, IconTrash } from './Icons'
 
 interface TagPanelProps {
@@ -21,6 +22,9 @@ export default function TagPanel(props: TagPanelProps) {
   const [newColor, setNewColor] = createSignal(TAG_COLORS[0])
   const [error, setError] = createSignal<string | null>(null)
   const [colorPickerFor, setColorPickerFor] = createSignal<string | null>(null)
+  const [confirmingDelete, setConfirmingDelete] = createSignal<string | null>(
+    null,
+  )
 
   const handleCreate = async (e: Event) => {
     e.preventDefault()
@@ -33,6 +37,24 @@ export default function TagPanel(props: TagPanelProps) {
     } catch (err: any) {
       setError(err.message || 'Failed to create tag')
     }
+  }
+
+  const handleDelete = async (name: string) => {
+    setConfirmingDelete(null)
+    if (colorPickerFor() === name) setColorPickerFor(null)
+    try {
+      await deleteTag(name)
+      // Filtering by a tag that is gone would show an empty list.
+      if (store.tag === name) setStore('tag', '')
+      setError(null)
+    } catch (err: any) {
+      setError(err.message || 'Failed to delete tag')
+    }
+  }
+
+  const deleteEffects = (name: string) => {
+    const n = countFor(tagState.counts, name)
+    return n === 1 ? '1 saved item loses it.' : `${n} saved items lose it.`
   }
 
   const toggleFilter = (name: string) => {
@@ -67,35 +89,47 @@ export default function TagPanel(props: TagPanelProps) {
           <ul class="space-y-1">
             <For each={tagState.tags}>
               {(tag) => (
-                <li class="group flex items-center rounded-lg p-1 pl-11">
-                  <span
-                    class="h-3 w-3 shrink-0 cursor-pointer rounded-full"
-                    style={{ 'background-color': tag.color }}
-                    title="Change color"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      setColorPickerFor(
-                        colorPickerFor() === tag.name ? null : tag.name,
-                      )
-                    }}
-                  />
-                  <span
-                    class={`ml-2 flex-1 cursor-pointer truncate ${
-                      store.tag === tag.name ? 'text-blue-500' : ''
-                    }`}
-                    onClick={() => toggleFilter(tag.name)}
-                  >
-                    {tag.name}
-                  </span>
-                  <span class="mr-1 text-xs opacity-60 group-hover:hidden">
-                    {countFor(tagState.counts, tag.name)}
-                  </span>
-                  <span
-                    class="hidden cursor-pointer group-hover:inline"
-                    onClick={() => deleteTag(tag.name)}
-                  >
-                    <IconTrash />
-                  </span>
+                <li>
+                  <div class="group flex items-center rounded-lg p-1 pl-11">
+                    <span
+                      class="h-3 w-3 shrink-0 cursor-pointer rounded-full"
+                      style={{ 'background-color': tag.color }}
+                      title="Change color"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        setColorPickerFor(
+                          colorPickerFor() === tag.name ? null : tag.name,
+                        )
+                      }}
+                    />
+                    <span
+                      class={`ml-2 flex-1 cursor-pointer truncate ${
+                        store.tag === tag.name ? 'text-blue-500' : ''
+                      }`}
+                      onClick={() => toggleFilter(tag.name)}
+                    >
+                      {tag.name}
+                    </span>
+                    <span class="mr-1 text-xs opacity-60 group-hover:hidden">
+                      {countFor(tagState.counts, tag.name)}
+                    </span>
+                    <button
+                      type="button"
+                      title="Delete tag…"
+                      class="hidden group-hover:inline"
+                      onClick={() => setConfirmingDelete(tag.name)}
+                    >
+                      <IconTrash />
+                    </button>
+                  </div>
+                  <Show when={confirmingDelete() === tag.name}>
+                    <ConfirmDelete
+                      name={tag.name}
+                      effects={deleteEffects(tag.name)}
+                      onConfirm={() => handleDelete(tag.name)}
+                      onCancel={() => setConfirmingDelete(null)}
+                    />
+                  </Show>
                 </li>
               )}
             </For>

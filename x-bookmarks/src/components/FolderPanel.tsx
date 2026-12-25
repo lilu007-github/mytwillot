@@ -16,6 +16,7 @@ import {
   type FolderTreeNode as TreeNode,
 } from '../libs/folder-tree'
 import { countFor } from '../libs/counts'
+import ConfirmDelete from './ConfirmDelete'
 import { IconFolders, IconTrash } from './Icons'
 
 interface FolderPanelProps {
@@ -142,7 +143,7 @@ export default function FolderPanel(props: FolderPanelProps) {
           : `${subfolders} subfolders move up a level`,
       )
     }
-    return `${effects.join(', ')}. This can't be undone.`
+    return `${effects.join(', ')}.`
   }
 
   // A node cannot be moved under itself or its own descendants.
@@ -246,31 +247,12 @@ export default function FolderPanel(props: FolderPanelProps) {
           </div>
         </Show>
         <Show when={confirmingDelete() === folder.name}>
-          <div
-            role="group"
-            aria-label={`Delete ${folder.name}?`}
-            class="my-1 ml-7 rounded border border-red-300 p-2 text-xs dark:border-red-800"
-          >
-            <p class="break-words">
-              Delete “{folder.name}”? {deleteEffects(folder.name)}
-            </p>
-            <div class="mt-2 flex gap-2">
-              <button
-                type="button"
-                class="rounded bg-red-600 px-2 py-1 text-white hover:bg-red-700"
-                onClick={() => handleDelete(folder.name)}
-              >
-                Delete
-              </button>
-              <button
-                type="button"
-                class="rounded border border-gray-300 px-2 py-1 hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-700"
-                onClick={() => setConfirmingDelete(null)}
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
+          <ConfirmDelete
+            name={folder.name}
+            effects={deleteEffects(folder.name)}
+            onConfirm={() => handleDelete(folder.name)}
+            onCancel={() => setConfirmingDelete(null)}
+          />
         </Show>
         <Show when={node.children.length > 0}>
           <ul class="space-y-1">
