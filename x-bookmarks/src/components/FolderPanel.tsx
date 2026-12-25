@@ -24,6 +24,8 @@ interface FolderPanelProps {
   unsortedCount: number
   isOpen: boolean
   onToggle: () => void
+  /** Open a clicked folder elsewhere instead of filtering this page. */
+  onOpen?: (name: string) => void
 }
 
 export default function FolderPanel(props: FolderPanelProps) {
@@ -97,6 +99,7 @@ export default function FolderPanel(props: FolderPanelProps) {
   }
 
   const handleFolderClick = (name: string) => {
+    if (props.onOpen) return props.onOpen(name)
     setActiveFolder(folderState.activeFolder === name ? null : name)
   }
 
@@ -294,13 +297,7 @@ export default function FolderPanel(props: FolderPanelProps) {
                 ? 'bg-blue-50 text-blue-500 dark:bg-blue-900/20'
                 : ''
             }`}
-            onClick={() =>
-              setActiveFolder(
-                folderState.activeFolder === UNSORTED_FOLDER
-                  ? null
-                  : UNSORTED_FOLDER,
-              )
-            }
+            onClick={() => handleFolderClick(UNSORTED_FOLDER)}
           >
             Unsorted
             <span class="mr-1 flex-1 items-center text-right text-xs font-medium opacity-60">

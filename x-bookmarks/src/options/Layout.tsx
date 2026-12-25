@@ -8,11 +8,10 @@ import {
   Show,
 } from 'solid-js'
 import { Portal } from 'solid-js/web'
-import { A, useLocation, useSearchParams } from '@solidjs/router'
+import { A, useLocation, useNavigate, useSearchParams } from '@solidjs/router'
 import debounce from 'lodash.debounce'
 
 import { createStyleSheet } from 'utils/dom'
-import { type EntityScope } from 'utils/types'
 import dataStore from './store'
 import Indicator from '../components/Indicator'
 import AccountIndicator from '~/components/AccountIndicator'
@@ -46,6 +45,7 @@ import {
   setActiveFolder,
 } from '../stores/folders'
 import FolderPanel from '../components/FolderPanel'
+import { getPanelScope, getScopeFromPath } from '../libs/folder-scope'
 import TagPanel from '../components/TagPanel'
 import {
   getCurrentUserId,
@@ -67,16 +67,11 @@ import { startAutoMirror } from '../libs/agent-mirror'
  * Determine the entity scope from the current route pathname.
  * Returns null for pages with no entity scope (e.g., /export).
  */
-function getScopeFromPath(pathname: string): EntityScope | null {
-  if (pathname === '/' || pathname === '/bookmarks') return 'bookmark'
-  if (pathname === '/users') return 'user'
-  return null
-}
-
 export const Layout = (props) => {
   const [store, setStore] = dataStore
   const [searchParams] = useSearchParams()
   const location = useLocation()
+  const navigate = useNavigate()
   const [bookmarksOpen, setBookmarksOpen] = createSignal(true)
   const [foldersOpen, setFoldersOpen] = createSignal(true)
   const [tagsOpen, setTagsOpen] = createSignal(true)
@@ -226,6 +221,7 @@ export const Layout = (props) => {
   })
 
   const activeScope = createMemo(() => getScopeFromPath(location.pathname))
+  const panelScope = createMemo(() => getPanelScope(location.pathname))
 
   // Tweet views (bookmarks Home + category pages) support tag filtering.
   const isTweetView = createMemo(
@@ -236,12 +232,18 @@ export const Layout = (props) => {
   )
 
   const unsortedCount = createMemo(() => {
-    const scope = activeScope()
+    const scope = panelScope()
     if (scope === 'bookmark' && store.totalCount) {
       return store.totalCount.unsorted
     }
     return folderState.unsortedCount
   })
+
+  /** Show a folder's bookmarks from a page that doesn't list any. */
+  const openFolder = (name: string) => {
+    setActiveFolder(name)
+    navigate(`/?folder=${encodeURIComponent(name)}`)
+  }
 
   // Watch route changes and update folder scope + clear filter
   createEffect(() => {
@@ -604,11 +606,12 @@ export const Layout = (props) => {
             </ul>
 
             {/* Folder + Tag panels - sticky at bottom */}
-            <Show when={activeScope() || isTweetView()}>
+            <Show when={panelScope() || isTweetView()}>
               <div class="sticky bottom-0 border-t border-gray-200 bg-white pt-2 dark:border-gray-700 dark:bg-[#121212]">
-                <Show when={activeScope()}>
+                <Show when={panelScope()}>
                   <FolderPanel
-                    scope={activeScope()!}
+                    scope={panelScope()!}
+                    onOpen={activeScope() ? undefined : openFolder}
                     unsortedCount={unsortedCount()}
                     isOpen={foldersOpen()}
                     onToggle={() => setFoldersOpen(!foldersOpen())}

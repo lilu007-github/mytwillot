@@ -10,7 +10,8 @@ import {
 import { makePost, putRaw, resetEnv } from 'utils/test-utils'
 import { TWEETS_TABLE_NAME_V2 } from 'utils/db/index'
 import { createFolder, getFoldersByScope } from 'utils/db/folders'
-import { initFolders } from '../stores/folders'
+import { UNSORTED_FOLDER } from 'utils/types'
+import { folderState, initFolders } from '../stores/folders'
 import FolderPanel from './FolderPanel'
 
 const parents = async () =>
@@ -107,5 +108,30 @@ describe('deleting a folder', () => {
         ),
       ).toEqual(['Money', 'Agents']),
     )
+  })
+})
+
+describe('clicking a folder', () => {
+  it('filters in place, or opens it elsewhere when onOpen is given', () => {
+    fireEvent.click(row('Money'))
+    expect(folderState.activeFolder).toBe('Money')
+    fireEvent.click(row('Money'))
+    expect(folderState.activeFolder).toBeNull()
+
+    cleanup()
+    const opened: string[] = []
+    render(() => (
+      <FolderPanel
+        scope="bookmark"
+        unsortedCount={0}
+        isOpen={true}
+        onToggle={() => {}}
+        onOpen={(name) => opened.push(name)}
+      />
+    ))
+    fireEvent.click(row('Money'))
+    fireEvent.click(screen.getByText('Unsorted'))
+    expect(opened).toEqual(['Money', UNSORTED_FOLDER])
+    expect(folderState.activeFolder).toBeNull()
   })
 })
