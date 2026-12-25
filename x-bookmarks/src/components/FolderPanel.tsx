@@ -1,7 +1,7 @@
 import { createEffect, createMemo, createSignal, For, on, Show } from 'solid-js'
 import { Portal } from 'solid-js/web'
 
-import { type EntityScope, UNSORTED_FOLDER } from 'utils/types'
+import { type EntityScope, type Folder, UNSORTED_FOLDER } from 'utils/types'
 import {
   folderState,
   folderError,
@@ -14,6 +14,8 @@ import {
 import {
   buildFolderTree,
   rolledCount,
+  sameFolders,
+  sortFolders,
   withDescendants,
   type FolderTreeNode as TreeNode,
 } from '../libs/folder-tree'
@@ -55,9 +57,17 @@ export default function FolderPanel(props: FolderPanelProps) {
   )
 
   // Build a nested tree from the flat parent_id list.
-  const tree = createMemo<TreeNode[]>(() =>
-    buildFolderTree(folderState.folders),
+  // Rebuilding rows blurs an open rename input, which would submit it, so the
+  // order only changes when it has to and never while renaming.
+  const sorted = createMemo<Folder[]>(
+    (prev) =>
+      editingFolder()
+        ? prev
+        : sortFolders(folderState.folders, folderState.folderCounts),
+    [],
+    { equals: sameFolders },
   )
+  const tree = createMemo<TreeNode[]>(() => buildFolderTree(sorted()))
 
   const handleCreate = async (e: Event) => {
     e.preventDefault()

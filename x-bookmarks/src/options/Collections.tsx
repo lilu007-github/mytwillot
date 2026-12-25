@@ -14,6 +14,8 @@ import {
 } from '../stores/folders'
 import {
   buildFolderTree,
+  sameFolders,
+  sortFolders,
   rolledCount as rollCount,
   type FolderTreeNode as TreeNode,
 } from '../libs/folder-tree'
@@ -41,9 +43,12 @@ export default function Collections() {
   const rolledCount = (name: string): number =>
     rollCount(name, folderState.folders, folderState.folderCounts)
 
-  const tree = createMemo<TreeNode[]>(() =>
-    buildFolderTree(folderState.folders),
+  const sorted = createMemo(
+    () => sortFolders(folderState.folders, folderState.folderCounts),
+    [],
+    { equals: sameFolders },
   )
+  const tree = createMemo<TreeNode[]>(() => buildFolderTree(sorted()))
 
   const openFolder = (name: string) => {
     // Pre-set so the filter applies instantly; Layout also reads ?folder=.

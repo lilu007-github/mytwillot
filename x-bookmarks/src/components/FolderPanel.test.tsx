@@ -11,7 +11,11 @@ import { makePost, putRaw, resetEnv } from 'utils/test-utils'
 import { TWEETS_TABLE_NAME_V2 } from 'utils/db/index'
 import { createFolder, getFoldersByScope } from 'utils/db/folders'
 import { UNSORTED_FOLDER } from 'utils/types'
-import { folderState, initFolders } from '../stores/folders'
+import {
+  folderState,
+  initFolders,
+  refreshFolderCounts,
+} from '../stores/folders'
 import FolderPanel from './FolderPanel'
 
 const parents = async () =>
@@ -107,7 +111,7 @@ describe('deleting a folder', () => {
         [...document.querySelectorAll('li span.truncate')].map(
           (el) => el.textContent,
         ),
-      ).toEqual(['Money', 'Agents']),
+      ).toEqual(['Agents', 'Money']),
     )
   })
 })
@@ -155,5 +159,28 @@ describe('folder counts', () => {
       '1',
       '0',
     ])
+  })
+})
+
+describe('folder order', () => {
+  const shown = () =>
+    [...document.querySelectorAll('li span.truncate')].map((e) => e.textContent)
+
+  it('follows counts, but holds still while renaming', async () => {
+    expect(shown()).toEqual(['AI', 'Agents', 'Money'])
+    fireEvent.dblClick(row('Agents'))
+    const input = document.querySelector('li input')!
+    await putRaw(
+      TWEETS_TABLE_NAME_V2,
+      ['4', '5', '6', '7'].map((id) =>
+        makePost('111', id, { folder: 'Money' }),
+      ),
+    )
+    await refreshFolderCounts()
+    expect(document.querySelector('li input')).toBe(input)
+    expect(shown()).toEqual(['AI', 'Money'])
+
+    fireEvent.keyDown(input, { key: 'Escape' })
+    expect(shown()).toEqual(['Money', 'AI', 'Agents'])
   })
 })

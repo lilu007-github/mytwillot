@@ -13,7 +13,39 @@ export interface FolderTreeNode {
   children: FolderTreeNode[]
 }
 
-/** Build a nested tree from the flat parent_id list (parent_id = folder name). */
+/** Leftover folders, listed last however many items they hold. */
+const CATCH_ALL =
+  /^(其他|其它|其餘|其余|杂项|雜項|未分类|others?|misc|miscellaneous)$/i
+
+/**
+ * Display order among siblings: most items first (subfolders included),
+ * catch-all folders last, ties in creation order.
+ */
+export function sortFolders(
+  folders: Folder[],
+  counts: Record<string, number>,
+): Folder[] {
+  const totals = new Map(
+    folders.map((f) => [f.name, rolledCount(f.name, folders, counts)]),
+  )
+  const last = (f: Folder) => Number(CATCH_ALL.test(f.name.trim()))
+  return [...folders].sort(
+    (a, b) =>
+      last(a) - last(b) ||
+      totals.get(b.name)! - totals.get(a.name)! ||
+      a.sort_order - b.sort_order,
+  )
+}
+
+/** Same folders in the same order: lets views skip rebuilding their rows. */
+export function sameFolders(a: Folder[], b: Folder[]): boolean {
+  return a.length === b.length && a.every((f, i) => f === b[i])
+}
+
+/**
+ * Build a nested tree from the flat parent_id list (parent_id = folder name).
+ * Siblings keep the order they are given in.
+ */
 export function buildFolderTree(folders: Folder[]): FolderTreeNode[] {
   const byParent = new Map<string, Folder[]>()
   for (const f of folders) {
@@ -22,13 +54,11 @@ export function buildFolderTree(folders: Folder[]): FolderTreeNode[] {
     byParent.get(key)!.push(f)
   }
   const build = (parentKey: string, depth: number): FolderTreeNode[] =>
-    (byParent.get(parentKey) || [])
-      .sort((a, b) => a.sort_order - b.sort_order)
-      .map((folder) => ({
-        folder,
-        depth,
-        children: build(folder.name, depth + 1),
-      }))
+    (byParent.get(parentKey) || []).map((folder) => ({
+      folder,
+      depth,
+      children: build(folder.name, depth + 1),
+    }))
   return build('__root__', 0)
 }
 

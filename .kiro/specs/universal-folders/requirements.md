@@ -73,8 +73,8 @@ Redesign the Folder feature to become a universal organizational concept that ca
 
 #### Acceptance Criteria
 
-1. WHILE the Active_View is the Bookmarks page, THE Folder_Panel SHALL display only folders with Entity_Scope `bookmark`, listed in their persisted sort order.
-2. WHILE the Active_View is the Users page, THE Folder_Panel SHALL display only folders with Entity_Scope `user`, listed in their persisted sort order.
+1. WHILE the Active_View is the Bookmarks page, THE Folder_Panel SHALL display only folders with Entity_Scope `bookmark`, listed among siblings by item count including subfolders (highest first), catch-all folders such as 其他, 杂项 or Misc last, ties in persisted sort order.
+2. WHILE the Active_View is the Users page, THE Folder_Panel SHALL display only folders with Entity_Scope `user`, listed in the same order.
 3. WHEN the user navigates between views, THE Folder_Panel SHALL update its displayed folders to match the new Active_View's Entity_Scope.
 4. WHILE the Active_View is a page with an associated Entity_Scope, THE Folder_Panel SHALL display an "Unsorted" entry showing the count of entities in that Entity_Scope that have no folder assigned.
 5. WHILE the Active_View is a page with no associated Entity_Scope (e.g., Lists, Discover), THE Folder_Panel SHALL be hidden.
