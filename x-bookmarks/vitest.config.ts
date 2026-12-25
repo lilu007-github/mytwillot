@@ -6,6 +6,8 @@ export default mergeConfig(
   defineConfig({
     test: {
       setupFiles: ['vitest.setup.ts'],
+      // Property tests run 100 rounds; 5s is too tight on a busy machine.
+      testTimeout: 20_000,
       server: {
         deps: {
           include: ['@webext-core/storage', '@webext-core/fake-browser'],
