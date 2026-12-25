@@ -15,6 +15,7 @@ import {
   folderState,
   initFolders,
   refreshFolderCounts,
+  setActiveFolder,
 } from '../stores/folders'
 import FolderPanel from './FolderPanel'
 
@@ -40,6 +41,7 @@ function move(name: string, parent: string) {
 }
 
 beforeEach(async () => {
+  localStorage.clear()
   await resetEnv('111')
   await createFolder('AI', 'bookmark')
   await createFolder('Money', 'bookmark')
@@ -182,5 +184,52 @@ describe('folder order', () => {
 
     fireEvent.keyDown(input, { key: 'Escape' })
     expect(shown()).toEqual(['Money', 'AI', 'Agents'])
+  })
+})
+
+describe('collapsing a folder', () => {
+  const names = () =>
+    [...document.querySelectorAll('li span.truncate')].map(
+      (el) => el.textContent,
+    )
+  const panel = () =>
+    render(() => (
+      <FolderPanel
+        scope="bookmark"
+        unsortedCount={0}
+        isOpen={true}
+        onToggle={() => {}}
+      />
+    ))
+
+  it('hides subfolders without filtering, and is remembered', () => {
+    setActiveFolder(null)
+    expect(names()).toEqual(['AI', 'Agents', 'Money'])
+    // Only folders with subfolders get an arrow.
+    expect(screen.queryByLabelText('Collapse Money')).toBeNull()
+
+    fireEvent.click(screen.getByLabelText('Collapse AI'))
+    expect(names()).toEqual(['AI', 'Money'])
+    expect(folderState.activeFolder).toBeNull()
+    expect(row('AI').textContent).toContain('3')
+
+    cleanup()
+    panel()
+    expect(names()).toEqual(['AI', 'Money'])
+    fireEvent.click(screen.getByLabelText('Expand AI'))
+    expect(names()).toEqual(['AI', 'Agents', 'Money'])
+  })
+
+  it('unfolds to show a folder that is opened or moved into it', async () => {
+    fireEvent.click(screen.getByLabelText('Collapse AI'))
+    setActiveFolder('Agents')
+    expect(names()).toContain('Agents')
+    setActiveFolder(null)
+
+    fireEvent.click(screen.getByLabelText('Collapse AI'))
+    move('Money', 'AI')
+    await waitFor(() =>
+      expect(names().sort()).toEqual(['AI', 'Agents', 'Money']),
+    )
   })
 })

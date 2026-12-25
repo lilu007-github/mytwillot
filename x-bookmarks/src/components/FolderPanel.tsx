@@ -22,6 +22,7 @@ import {
   type FolderTreeNode as TreeNode,
 } from '../libs/folder-tree'
 import { countFor } from '../libs/counts'
+import { createCollapsedFolders } from '../libs/collapsed-folders'
 import ConfirmDelete from './ConfirmDelete'
 import { IconFolders, IconTrash } from './Icons'
 
@@ -46,6 +47,27 @@ export default function FolderPanel(props: FolderPanelProps) {
   } | null>(null)
   const [confirmingDelete, setConfirmingDelete] = createSignal<string | null>(
     null,
+  )
+
+  const folding = createCollapsedFolders(() => props.scope)
+
+  const ancestorsOf = (name: string) => {
+    const found: string[] = []
+    let parent = folderState.folders.find((f) => f.name === name)?.parent_id
+    while (parent && !found.includes(parent)) {
+      found.push(parent)
+      const next = parent
+      parent = folderState.folders.find((f) => f.name === next)?.parent_id
+    }
+    return found
+  }
+
+  // A folder opened from elsewhere must be visible in the sidebar.
+  createEffect(
+    on(
+      () => folderState.activeFolder,
+      (name) => name && folding.expand(ancestorsOf(name)),
+    ),
   )
 
   createEffect(
@@ -107,6 +129,7 @@ export default function FolderPanel(props: FolderPanelProps) {
     setConfirmingDelete(null)
     try {
       await renameFolder(oldName, newName)
+      folding.rename(oldName, newName)
     } catch {
       // surfaced via folderError
     }
@@ -126,6 +149,7 @@ export default function FolderPanel(props: FolderPanelProps) {
     try {
       await setFolderParent(name, to)
       setLastMove({ name, from, to })
+      folding.expand(ancestorsOf(name))
     } catch {
       // surfaced via folderError
     }
@@ -203,6 +227,33 @@ export default function FolderPanel(props: FolderPanelProps) {
             onClick={() => handleFolderClick(folder.name)}
             onDblClick={(e) => handleRenameStart(folder.name, e)}
           >
+            <Show when={node.children.length > 0}>
+              <button
+                type="button"
+                class="-ml-5 flex h-5 w-5 shrink-0 items-center justify-center opacity-60 hover:opacity-100"
+                aria-label={`${folding.isCollapsed(folder.name) ? 'Expand' : 'Collapse'} ${folder.name}`}
+                aria-expanded={!folding.isCollapsed(folder.name)}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  folding.toggle(folder.name)
+                }}
+                onDblClick={(e) => e.stopPropagation()}
+              >
+                <svg
+                  class={`h-3.5 w-3.5 transition-transform duration-150 ${folding.isCollapsed(folder.name) ? '-rotate-90' : ''}`}
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  stroke-width="2"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="M19 9l-7 7-7-7"
+                  />
+                </svg>
+              </button>
+            </Show>
             <span class={`truncate ${node.depth ? 'text-sm opacity-80' : ''}`}>
               {folder.name}
             </span>
@@ -261,7 +312,9 @@ export default function FolderPanel(props: FolderPanelProps) {
             onCancel={() => setConfirmingDelete(null)}
           />
         </Show>
-        <Show when={node.children.length > 0}>
+        <Show
+          when={node.children.length > 0 && !folding.isCollapsed(folder.name)}
+        >
           <ul>
             <For each={node.children}>{(child) => renderNode(child)}</For>
           </ul>
