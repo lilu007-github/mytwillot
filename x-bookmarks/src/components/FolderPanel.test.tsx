@@ -1,0 +1,111 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from '@solidjs/testing-library'
+
+import { makePost, putRaw, resetEnv } from 'utils/test-utils'
+import { TWEETS_TABLE_NAME_V2 } from 'utils/db/index'
+import { createFolder, getFoldersByScope } from 'utils/db/folders'
+import { initFolders } from '../stores/folders'
+import FolderPanel from './FolderPanel'
+
+const parents = async () =>
+  Object.fromEntries(
+    (await getFoldersByScope('bookmark')).map((f) => [
+      f.name,
+      f.parent_id || null,
+    ]),
+  )
+
+/** The folder's own row, not its children's. */
+function row(name: string) {
+  const label = [...document.querySelectorAll('li span.truncate')].find(
+    (el) => el.textContent === name,
+  )!
+  return label.parentElement!
+}
+
+function move(name: string, parent: string) {
+  const select = row(name).querySelector('select')!
+  fireEvent.change(select, { target: { value: parent } })
+}
+
+beforeEach(async () => {
+  await resetEnv('111')
+  await createFolder('AI', 'bookmark')
+  await createFolder('Money', 'bookmark')
+  await createFolder('Agents', 'bookmark', 'AI')
+  await putRaw(TWEETS_TABLE_NAME_V2, [
+    makePost('111', '1', { folder: 'AI' }),
+    makePost('111', '2', { folder: 'AI' }),
+  ])
+  await initFolders('bookmark')
+  render(() => (
+    <FolderPanel
+      scope="bookmark"
+      unsortedCount={0}
+      isOpen={true}
+      onToggle={() => {}}
+    />
+  ))
+})
+
+afterEach(() => cleanup())
+
+describe('moving a folder', () => {
+  it('can be undone, back to the top level or the old parent', async () => {
+    move('AI', 'Money')
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toContain(
+        'Moved “AI” into “Money”',
+      ),
+    )
+    expect(await parents()).toEqual({ AI: 'Money', Money: null, Agents: 'AI' })
+    fireEvent.click(screen.getByText('Undo'))
+    await waitFor(async () =>
+      expect(await parents()).toEqual({ AI: null, Money: null, Agents: 'AI' }),
+    )
+    expect(screen.queryByRole('status')).toBeNull()
+
+    move('Agents', '')
+    await waitFor(() =>
+      expect(screen.getByRole('status').textContent).toContain(
+        'Moved “Agents” to the top level',
+      ),
+    )
+    fireEvent.click(screen.getByText('Undo'))
+    await waitFor(async () => expect((await parents()).Agents).toBe('AI'))
+  })
+})
+
+describe('deleting a folder', () => {
+  it('says what will happen and deletes only after confirming', async () => {
+    const trash = () => row('AI').querySelector('[title="Delete folder…"]')!
+    fireEvent.click(trash())
+    const confirm = screen.getByRole('group', { name: 'Delete AI?' })
+    expect(confirm.textContent).toContain(
+      '2 bookmarks become unsorted, 1 subfolder moves up a level.',
+    )
+    fireEvent.click(screen.getByText('Cancel'))
+    expect(screen.queryByRole('group')).toBeNull()
+    expect(Object.keys(await parents())).toContain('AI')
+
+    fireEvent.click(trash())
+    fireEvent.click(screen.getByText('Delete'))
+    await waitFor(async () =>
+      expect(await parents()).toEqual({ Money: null, Agents: null }),
+    )
+    // The subfolder stays visible in the sidebar, now at the top level.
+    await waitFor(() =>
+      expect(
+        [...document.querySelectorAll('li span.truncate')].map(
+          (el) => el.textContent,
+        ),
+      ).toEqual(['Money', 'Agents']),
+    )
+  })
+})

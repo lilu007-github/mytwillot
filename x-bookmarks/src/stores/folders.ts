@@ -171,10 +171,8 @@ export async function renameFolder(oldName: string, newName: string) {
 export async function deleteFolder(name: string) {
   try {
     await dbDeleteFolder(name, state.activeScope)
-    setState(
-      'folders',
-      state.folders.filter((f) => f.name !== name),
-    )
+    // Reload: the children were re-parented and sort_order closed up.
+    setState('folders', await getFoldersByScope(state.activeScope))
     // Clear active folder if it was the deleted one
     if (state.activeFolder === name) {
       setState('activeFolder', null)

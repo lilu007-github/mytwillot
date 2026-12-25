@@ -1,4 +1,5 @@
-import { createMemo, createSignal, For, Show } from 'solid-js'
+import { createEffect, createMemo, createSignal, For, on, Show } from 'solid-js'
+import { Portal } from 'solid-js/web'
 
 import { type EntityScope, UNSORTED_FOLDER } from 'utils/types'
 import {
@@ -28,6 +29,25 @@ export default function FolderPanel(props: FolderPanelProps) {
   const [newFolderName, setNewFolderName] = createSignal('')
   const [editingFolder, setEditingFolder] = createSignal<string | null>(null)
   const [editName, setEditName] = createSignal('')
+  // The last move, until undone, dismissed or made stale by another change.
+  const [lastMove, setLastMove] = createSignal<{
+    name: string
+    from: string | null
+    to: string | null
+  } | null>(null)
+  const [confirmingDelete, setConfirmingDelete] = createSignal<string | null>(
+    null,
+  )
+
+  createEffect(
+    on(
+      () => props.scope,
+      () => {
+        setLastMove(null)
+        setConfirmingDelete(null)
+      },
+    ),
+  )
 
   // Build a nested tree from the flat parent_id list.
   const tree = createMemo<TreeNode[]>(() =>
@@ -46,8 +66,9 @@ export default function FolderPanel(props: FolderPanelProps) {
     }
   }
 
-  const handleDelete = async (name: string, e: Event) => {
-    e.stopPropagation()
+  const handleDelete = async (name: string) => {
+    setConfirmingDelete(null)
+    setLastMove(null)
     try {
       await deleteFolder(name)
     } catch {
@@ -65,6 +86,8 @@ export default function FolderPanel(props: FolderPanelProps) {
     const newName = editName().trim()
     setEditingFolder(null)
     if (!newName || newName === oldName) return
+    setLastMove(null)
+    setConfirmingDelete(null)
     try {
       await renameFolder(oldName, newName)
     } catch {
@@ -77,11 +100,49 @@ export default function FolderPanel(props: FolderPanelProps) {
   }
 
   const handleReparent = async (name: string, parent: string) => {
+    const from =
+      folderState.folders.find((f) => f.name === name)?.parent_id || null
+    const to = parent || null
+    if (from === to) return
+    setLastMove(null)
     try {
-      await setFolderParent(name, parent === '' ? null : parent)
+      await setFolderParent(name, to)
+      setLastMove({ name, from, to })
     } catch {
       // surfaced via folderError
     }
+  }
+
+  const handleUndoMove = async () => {
+    const move = lastMove()
+    if (!move) return
+    setLastMove(null)
+    try {
+      await setFolderParent(move.name, move.from)
+    } catch {
+      // surfaced via folderError
+    }
+  }
+
+  const deleteEffects = (name: string) => {
+    const items = countFor(folderState.folderCounts, name)
+    const subfolders = folderState.folders.filter(
+      (f) => f.parent_id === name,
+    ).length
+    const noun = props.scope === 'user' ? 'user' : 'bookmark'
+    const effects = [
+      items === 1
+        ? `1 ${noun} becomes unsorted`
+        : `${items} ${noun}s become unsorted`,
+    ]
+    if (subfolders) {
+      effects.push(
+        subfolders === 1
+          ? '1 subfolder moves up a level'
+          : `${subfolders} subfolders move up a level`,
+      )
+    }
+    return `${effects.join(', ')}. This can't be undone.`
   }
 
   // A node cannot be moved under itself or its own descendants.
@@ -168,16 +229,47 @@ export default function FolderPanel(props: FolderPanelProps) {
                   )}
                 </For>
               </select>
-              <span
-                class="cursor-pointer"
-                onClick={(e) => handleDelete(folder.name, e)}
+              <button
+                type="button"
+                title="Delete folder…"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  setConfirmingDelete(folder.name)
+                }}
               >
                 <IconTrash />
-              </span>
+              </button>
             </div>
             <span class="mr-1 flex-1 items-center text-right text-xs font-medium opacity-60 group-hover:hidden">
               {countFor(folderState.folderCounts, folder.name)}
             </span>
+          </div>
+        </Show>
+        <Show when={confirmingDelete() === folder.name}>
+          <div
+            role="group"
+            aria-label={`Delete ${folder.name}?`}
+            class="my-1 ml-7 rounded border border-red-300 p-2 text-xs dark:border-red-800"
+          >
+            <p class="break-words">
+              Delete “{folder.name}”? {deleteEffects(folder.name)}
+            </p>
+            <div class="mt-2 flex gap-2">
+              <button
+                type="button"
+                class="rounded bg-red-600 px-2 py-1 text-white hover:bg-red-700"
+                onClick={() => handleDelete(folder.name)}
+              >
+                Delete
+              </button>
+              <button
+                type="button"
+                class="rounded border border-gray-300 px-2 py-1 hover:bg-gray-100 dark:border-gray-600 dark:hover:bg-gray-700"
+                onClick={() => setConfirmingDelete(null)}
+              >
+                Cancel
+              </button>
+            </div>
           </div>
         </Show>
         <Show when={node.children.length > 0}>
@@ -258,6 +350,37 @@ export default function FolderPanel(props: FolderPanelProps) {
             <div class="px-11 text-xs text-red-500">{folderError()}</div>
           </Show>
         </div>
+      </Show>
+      {/* Outside the sidebar: a moved folder can land off screen. */}
+      <Show when={lastMove()}>
+        {(move) => (
+          <Portal>
+            <div
+              role="status"
+              class="fixed bottom-4 left-4 z-50 flex max-w-sm items-center gap-3 rounded-lg bg-gray-800 px-4 py-3 text-sm text-white shadow-lg dark:bg-gray-700"
+            >
+              <span class="min-w-0 break-words">
+                Moved “{move().name}”{' '}
+                {move().to ? `into “${move().to}”` : 'to the top level'}
+              </span>
+              <button
+                type="button"
+                class="font-medium text-blue-300 hover:underline"
+                onClick={handleUndoMove}
+              >
+                Undo
+              </button>
+              <button
+                type="button"
+                aria-label="Dismiss"
+                class="opacity-60 hover:opacity-100"
+                onClick={() => setLastMove(null)}
+              >
+                ✕
+              </button>
+            </div>
+          </Portal>
+        )}
       </Show>
     </div>
   )
