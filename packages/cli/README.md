@@ -112,7 +112,9 @@ folders are created on apply). Folder names are unique per account, so a path
 that puts an existing name under a different parent (`Eng/Learn` when
 `AI/Learn` exists) is rejected; reuse the existing path or pick another name.
 Folders apply to bookmarks only; tags to any item. Unknown tweet ids are
-rejected. Format: `packages/utils/agent-proposals.ts`.
+rejected. Set `"unsure": true` on a change you hesitated over; it then needs a
+`reason` naming the alternative, and the extension lists it first for review.
+Format: `packages/utils/agent-proposals.ts`.
 
 ## Triage
 

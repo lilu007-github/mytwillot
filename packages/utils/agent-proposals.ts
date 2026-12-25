@@ -33,6 +33,8 @@ export interface ProposalChange {
   remove_tags?: string[]
   /** One line on why, shown to the user while reviewing. */
   reason?: string
+  /** The agent hesitated; reviewed first. `reason` says between what. */
+  unsure?: boolean
 }
 
 export interface AgentProposal {
@@ -182,6 +184,7 @@ export function parseProposal(raw: unknown): AgentProposal {
       if (typeof c.reason === 'string' && c.reason.trim()) {
         change.reason = c.reason.trim()
       }
+      if (c.unsure === true) change.unsure = true
       if (problems.length > before) return
       if (!change.folder && !change.add_tags && !change.remove_tags) {
         problems.push(`${at}: nothing to change (set folder or tags)`)
@@ -306,6 +309,11 @@ export function buildProposal(
     if (c?.id && !tweet) {
       problems.push(`changes[${i}]: tweet ${c.id} is not in the mirror`)
     }
+    if (c?.unsure && !(typeof c.reason === 'string' && c.reason.trim())) {
+      problems.push(
+        `changes[${i}]: unsure needs a reason saying what you hesitated between`,
+      )
+    }
     if (typeof c?.folder === 'string' && c.folder.trim()) {
       if (tweet && !tweet.bookmarked) {
         problems.push(
@@ -361,6 +369,7 @@ export interface PlanItem {
   text: string
   screen_name: string
   reason?: string
+  unsure?: true
   /** Folder move on the bookmark record, when it would change anything. */
   folder?: { key: string; from: string | null; to: string }
   /** Tag edits per stored record (bookmark, like, ... copies of the tweet). */
@@ -381,6 +390,9 @@ export interface ProposalPlan {
 
 const sameList = (a: string[], b: string[]) =>
   a.length === b.length && a.every((x, i) => x === b[i])
+
+export const countUnsure = (proposal: AgentProposal) =>
+  proposal.changes.filter((c) => c.unsure).length
 
 /** Compare a proposal with the current data: what each change would do. */
 export function planProposal(
@@ -406,6 +418,7 @@ export function planProposal(
       text: first?.text || '',
       screen_name: first?.screen_name || '',
       reason: c.reason,
+      ...(c.unsure ? { unsure: true } : {}),
       tags: [],
       add_tags: c.add_tags || [],
       remove_tags: c.remove_tags || [],

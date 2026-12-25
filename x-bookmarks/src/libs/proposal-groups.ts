@@ -10,9 +10,13 @@ export interface ProposalGroup {
   refiled: number
 }
 
+/** Group of the changes the agent hesitated on, always listed first. */
+export const UNSURE_KEY = 'unsure'
+
 /**
  * Sort a plan into groups small enough to judge at a glance: one per target
- * folder, one per set of tag edits. `paths` maps a folder name to its path.
+ * folder, one per set of tag edits. Changes marked unsure form their own group
+ * at the top instead. `paths` maps a folder name to its path.
  * Changes that can't or needn't be applied are returned separately.
  */
 export function groupPlan(
@@ -27,13 +31,14 @@ export function groupPlan(
       continue
     }
     const to = item.folder?.to
-    const label = to
+    const target = to
       ? paths.get(to) || to
       : [
           ...item.add_tags.map((t) => `+ ${t}`),
           ...item.remove_tags.map((t) => `− ${t}`),
         ].join(', ')
-    const key = `${to ? 'folder' : 'tags'}:${label}`
+    const label = item.unsure ? 'Check these first' : target
+    const key = item.unsure ? UNSURE_KEY : `${to ? 'folder' : 'tags'}:${target}`
     const group = groups.get(key) || { key, label, items: [], refiled: 0 }
     group.items.push(item)
     if (item.folder?.from) group.refiled++
@@ -41,7 +46,9 @@ export function groupPlan(
   }
   return {
     groups: [...groups.values()].sort(
-      (a, b) => b.items.length - a.items.length,
+      (a, b) =>
+        Number(b.key === UNSURE_KEY) - Number(a.key === UNSURE_KEY) ||
+        b.items.length - a.items.length,
     ),
     skipped,
   }

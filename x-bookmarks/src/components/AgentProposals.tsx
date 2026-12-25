@@ -17,7 +17,11 @@ import {
   type PendingProposal,
   type UndoRecord,
 } from '../libs/agent-proposals'
-import { groupPlan, type ProposalGroup } from '../libs/proposal-groups'
+import {
+  groupPlan,
+  UNSURE_KEY,
+  type ProposalGroup,
+} from '../libs/proposal-groups'
 import { initFolders } from '../stores/folders'
 import { initTags } from '../stores/tags'
 
@@ -27,6 +31,8 @@ interface Review {
   plan: ProposalPlan
   groups: ProposalGroup[]
   skipped: PlanItem[]
+  /** Folder name → path. */
+  paths: Map<string, string>
 }
 
 // Module level: undo stays available while browsing other pages to look at
@@ -78,9 +84,17 @@ export default function AgentProposals() {
     setError(null)
     try {
       const plan = await loadPlan(p.proposal!)
-      const { groups, skipped } = groupPlan(plan, await planFolderPaths(plan))
-      setExpanded(new Set<string>())
-      setReview({ name: p.name, proposal: p.proposal!, plan, groups, skipped })
+      const paths = await planFolderPaths(plan)
+      const { groups, skipped } = groupPlan(plan, paths)
+      setExpanded(new Set([UNSURE_KEY]))
+      setReview({
+        name: p.name,
+        proposal: p.proposal!,
+        plan,
+        paths,
+        groups,
+        skipped,
+      })
       setSelected(allOf(groups))
     } catch (e: any) {
       setError(e?.message || 'Could not load proposal')
@@ -197,6 +211,11 @@ export default function AgentProposals() {
             {clip(item.text, 160) || item.tweet_id}
           </div>
           <div class="flex flex-wrap gap-x-3 text-xs">
+            <Show when={item.unsure && item.folder}>
+              <span>
+                → {review()?.paths.get(item.folder!.to) || item.folder!.to}
+              </span>
+            </Show>
             <Show when={item.folder?.from}>
               <span class="text-amber-600">from {item.folder!.from}</span>
             </Show>

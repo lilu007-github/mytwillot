@@ -207,5 +207,18 @@ describe('agent proposals in the extension', () => {
       ['+ liked', 1, 0],
     ])
     expect(skipped.map((i) => i.index)).toEqual([3])
+
+    // Unsure ones move to the top group and are counted only there.
+    plan.items[1].unsure = true
+    expect(
+      groupPlan(plan, await planFolderPaths(plan)).groups.map((g) => [
+        g.label,
+        g.items.map((i) => i.index),
+      ]),
+    ).toEqual([
+      ['Check these first', [1]],
+      ['+ liked', [0]],
+      ['AI/LLM', [2]],
+    ])
   })
 })

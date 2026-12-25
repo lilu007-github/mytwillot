@@ -7,7 +7,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod'
 import type { AgentTweet } from 'utils/agent-mirror'
-import { MAX_PROPOSAL_CHANGES } from 'utils/agent-proposals'
+import { countUnsure, MAX_PROPOSAL_CHANGES } from 'utils/agent-proposals'
 
 import {
   createDatasetLoader,
@@ -285,7 +285,7 @@ export function createServer(dir: string, account?: string) {
     {
       title: 'Propose folder / tag changes',
       description:
-        'Queue folder moves and tag edits for the user\'s bookmarks. Nothing changes immediately: the proposal is saved for the user, who reviews each change in the extension (Export → Agent access → Proposals) and applies the ones they accept. Use tweet ids from search_tweets. folder may be an existing folder name, a new name, or a "Parent/Child" path; missing folders are created on apply (prefer existing folders and nesting). Folder names are unique per account: a path that puts an existing name under a different parent is rejected, so pick a distinct name. Folders apply to bookmarks only; tags to any item. Give each change a short reason. Invalid input is rejected with a list of problems to fix.',
+        'Queue folder moves and tag edits for the user\'s bookmarks. Nothing changes immediately: the proposal is saved for the user, who reviews each change in the extension (Export → Agent access → Proposals) and applies the ones they accept. Use tweet ids from search_tweets. folder may be an existing folder name, a new name, or a "Parent/Child" path; missing folders are created on apply (prefer existing folders and nesting). Folder names are unique per account: a path that puts an existing name under a different parent is rejected, so pick a distinct name. Folders apply to bookmarks only; tags to any item. Give each change a short reason. Set unsure=true only where you genuinely hesitated between two destinations (normally under a tenth of the changes; flagging everything flags nothing) and say in reason what the alternative was: the user checks those first. Leave out items you cannot judge at all. Invalid input is rejected with a list of problems to fix.',
       inputSchema: {
         title: z
           .string()
@@ -312,6 +312,10 @@ export function createServer(dir: string, account?: string) {
               add_tags: z.array(z.string()).optional(),
               remove_tags: z.array(z.string()).optional(),
               reason: z.string().optional(),
+              unsure: z
+                .boolean()
+                .optional()
+                .describe('Hesitated; reason must name the alternative'),
             }),
           )
           .min(1)
@@ -329,6 +333,7 @@ export function createServer(dir: string, account?: string) {
       return result({
         id: proposal.id,
         changes: proposal.changes.length,
+        unsure: countUnsure(proposal),
         new_folders: proposal.folders,
         next: 'Tell the user to review it in the extension: Export → Agent access → Proposals.',
       })
@@ -420,7 +425,7 @@ export function createServer(dir: string, account?: string) {
               'Every reason must cite the specific goal it serves or does not. Mention repeats ("saved N times") and reuse an earlier verdict when already is set. ' +
               'If any items name specific books, call find_books once with all the titles and note the answer in the reason: exact = already have it (give the path), possible = may have it (give the file name), none = not in the library. If it has no folders configured, skip this. Owning a book does not change the verdict. ' +
               'Show a table: #, link, one-line gist, verdict, reason. Wait for my corrections. ' +
-              'After I confirm, call propose_changes adding the matching tag from tags to every item in each group (reason = the verdict reason), titled "Triage <today> (<n> items)", ' +
+              'After I confirm, call propose_changes adding the matching tag from tags to every item in each group (reason = the verdict reason; unsure=true where the verdict was a close call and I did not settle it), titled "Triage <today> (<n> items)", ' +
               'and remind me to apply it in the extension: Export → Agent access → Proposals.',
           },
         },
@@ -482,7 +487,7 @@ export function createServer(dir: string, account?: string) {
               `Using the xmark tools, call list_folders and list_tags, then search_tweets with unsorted=true, category=bookmarks, limit=${limit || '100'}. ` +
               'Assign each item to an existing folder when one fits, otherwise propose a small number of new folders (prefer nesting under existing ones). ' +
               'Show me a table: tweet link, one-line gist, proposed folder, proposed tags, and list any new folders with a one-line purpose each. ' +
-              'Then call propose_changes with the same assignments (a reason per change) so I can review and apply them in the extension.',
+              'Then call propose_changes with the same assignments (a reason per change; unsure=true where you hesitated between two folders, naming the other one in the reason) so I can review and apply them in the extension.',
           },
         },
       ],

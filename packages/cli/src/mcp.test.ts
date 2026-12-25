@@ -5,12 +5,16 @@ import { join } from 'node:path'
 import { Client } from '@modelcontextprotocol/sdk/client/index.js'
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js'
 
-import { updateConfig } from './data'
+import { loadDataset, updateConfig } from './data'
 import { createServer } from './mcp'
+import { listProposals } from './proposals'
 import { at, folder, storedTweet, writeMirror } from './fixture.test-helper'
 
+/** Mirror folder of the last connect(). */
+let mirror = ''
+
 async function connect() {
-  const mirror = writeMirror([
+  mirror = writeMirror([
     {
       ownerId: 'me',
       screenName: 'Me',
@@ -208,6 +212,16 @@ describe('MCP server', () => {
     expect(info.pending_proposals).toEqual([
       { id: res.id, title: 'Sort gardening', changes: 1 },
     ])
+
+    const unsure = await call(client, 'propose_changes', {
+      title: 'Close call',
+      changes: [{ id: '2', folder: 'Garden', unsure: true, reason: 'or Life' }],
+    })
+    expect(unsure.unsure).toBe(1)
+    const saved = listProposals(loadDataset(mirror)).find(
+      (p) => p.proposal?.id === unsure.id,
+    )
+    expect(saved?.proposal?.changes[0].unsure).toBe(true)
 
     const bad: any = await client.callTool({
       name: 'propose_changes',

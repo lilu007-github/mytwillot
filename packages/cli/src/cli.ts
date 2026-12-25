@@ -2,7 +2,7 @@ import { readFileSync, realpathSync, statSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 
-import { ProposalError } from 'utils/agent-proposals'
+import { countUnsure, ProposalError } from 'utils/agent-proposals'
 
 import {
   expandHome,
@@ -417,7 +417,7 @@ export async function run(argv: string[]): Promise<string | null> {
       const { proposal, file } = writeProposal(ds, input as any)
       if (format === 'json') return json({ ...proposal, file })
       return [
-        `Proposal ${proposal.id}: ${proposal.changes.length} change(s), ${proposal.folders.length} new folder(s).`,
+        `Proposal ${proposal.id}: ${proposal.changes.length} change(s), ${countUnsure(proposal)} unsure, ${proposal.folders.length} new folder(s).`,
         `Saved to ${file}`,
         'Review and apply it in the extension: Export → Agent access → Proposals.',
       ].join('\n')

@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 
 import {
   buildProposal,
+  countUnsure,
   newProposalId,
   parseProposal,
   planProposal,
@@ -301,5 +302,52 @@ describe('planProposal', () => {
       tags: [],
     })
     expect(requiredForSelection(plan, new Set([0]), ['rag']).tags).toEqual([])
+  })
+})
+
+describe('unsure changes', () => {
+  const input = (change: object) => ({
+    title: 'T',
+    changes: [{ id: '1', folder: 'AI', ...change }],
+  })
+
+  it('keeps the mark through build, parse and plan', () => {
+    const p = buildProposal(
+      input({ unsure: true, reason: 'or Rust' }),
+      ctx({ '1': true }),
+    )
+    expect(p.schema).toBe(1)
+    expect(countUnsure(p)).toBe(1)
+    const read = parseProposal(JSON.parse(JSON.stringify(p)))
+    expect(read.changes[0].unsure).toBe(true)
+    expect(planProposal(read, [], ['AI']).items[0].unsure).toBe(true)
+  })
+
+  it('stores nothing for false or other values', () => {
+    for (const unsure of [false, undefined, 'yes', 1]) {
+      const p = buildProposal(
+        input({ unsure, reason: 'r' }) as any,
+        ctx({ '1': true }),
+      )
+      expect('unsure' in p.changes[0]).toBe(false)
+    }
+  })
+
+  it('needs a reason when submitting, not when reading', () => {
+    expect(
+      problems(() =>
+        buildProposal(
+          input({ unsure: true, reason: ' ' }) as any,
+          ctx({ '1': true }),
+        ),
+      ),
+    ).toEqual([expect.stringMatching(/changes\[0\]: unsure needs a reason/)])
+    const read = parseProposal({
+      ...input({ unsure: true }),
+      schema: 1,
+      id: 'x',
+      owner_id: 'me',
+    })
+    expect(read.changes[0].unsure).toBe(true)
   })
 })
