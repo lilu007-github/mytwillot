@@ -13,9 +13,22 @@ import {
   type ProposalPlan,
 } from 'utils/agent-proposals'
 import { iterate, updateFolder } from 'utils/db/tweets'
-import { createFolder, getFoldersByScope } from 'utils/db/folders'
-import { createTag, getTags, setTweetTags } from 'utils/db/tags'
+import {
+  createFolder,
+  deleteFolder,
+  getFolderCounts,
+  getFoldersByScope,
+} from 'utils/db/folders'
+import {
+  createTag,
+  deleteTag,
+  getTagCounts,
+  getTags,
+  setTweetTags,
+} from 'utils/db/tags'
 import { getCurrentUserId } from 'utils/storage'
+
+import { folderPaths } from './proposal-groups'
 
 export interface PendingProposal {
   /** File name inside the proposals folder. */
@@ -104,6 +117,25 @@ export interface ApplyResult {
   tags: number
   moved: number
   retagged: number
+  undo: UndoRecord
+}
+
+/** Folder name → path, counting the folders the plan would create. */
+export async function planFolderPaths(plan: ProposalPlan) {
+  const existing = await getFoldersByScope('bookmark')
+  return folderPaths([
+    ...existing.map((f) => ({ name: f.name, parent: f.parent_id })),
+    ...plan.folders,
+  ])
+}
+
+/** What applying changed, so it can be put back. */
+export interface UndoRecord {
+  owner_id: string
+  folders: { key: string; from: string | null; to: string }[]
+  tags: { key: string; before: string[]; after: string[] }[]
+  created_folders: string[]
+  created_tags: string[]
 }
 
 /** Apply the selected plan items (by index). */
@@ -117,13 +149,20 @@ export async function applyPlan(
     (await getFoldersByScope('bookmark')).map((f) => f.name),
   )
 
+  const undo: UndoRecord = {
+    owner_id: await getCurrentUserId(),
+    folders: [],
+    tags: [],
+    created_folders: [],
+    created_tags: need.tags,
+  }
+
   // Parents come first, so each parent exists before its children.
-  let foldersCreated = 0
   for (const f of need.folders) {
     if (existingFolders.has(f.name)) continue
     await createFolder(f.name, 'bookmark', f.parent)
     existingFolders.add(f.name)
-    foldersCreated++
+    undo.created_folders.push(f.name)
   }
   for (const name of need.tags) {
     await createTag(name)
@@ -137,9 +176,11 @@ export async function applyPlan(
       const keys = moves.get(item.folder.to) || []
       keys.push(item.folder.key)
       moves.set(item.folder.to, keys)
+      undo.folders.push(item.folder)
     }
     for (const t of item.tags) {
       await setTweetTags(t.key, t.after)
+      undo.tags.push(t)
       retagged++
     }
   }
@@ -149,9 +190,77 @@ export async function applyPlan(
   }
 
   return {
-    folders: foldersCreated,
+    folders: undo.created_folders.length,
     tags: need.tags.length,
     moved,
     retagged,
+    undo,
   }
+}
+
+export interface UndoResult {
+  restored: number
+  /** Records left alone because they were changed again or are gone. */
+  kept: number
+}
+
+const sameTags = (a: string[], b: string[]) =>
+  a.length === b.length && a.every((t, i) => t === b[i])
+
+/**
+ * Put back what applyPlan changed. Anything the user has changed since stays
+ * as it is, and folders or tags it created are removed only if unused.
+ */
+export async function undoApply(undo: UndoRecord): Promise<UndoResult> {
+  if ((await getCurrentUserId()) !== undo.owner_id) {
+    throw new Error('Switch back to the account this was applied to')
+  }
+  const keys = new Set([...undo.folders, ...undo.tags].map((c) => c.key))
+  const records = new Map(
+    (await iterate((r) => keys.has(r.id))).map((r) => [r.id, r]),
+  )
+  const existing = new Set(
+    (await getFoldersByScope('bookmark')).map((f) => f.name),
+  )
+  const restored = new Set<string>()
+  const kept = new Set<string>()
+
+  const moves = new Map<string, string[]>()
+  for (const { key, from, to } of undo.folders) {
+    if (records.get(key)?.folder !== to) {
+      kept.add(key)
+      continue
+    }
+    // Back to Unsorted if the old folder has been deleted meanwhile.
+    const target = from && existing.has(from) ? from : ''
+    moves.set(target, [...(moves.get(target) || []), key])
+    restored.add(key)
+  }
+  for (const [folder, moved] of moves) await updateFolder(moved, folder)
+
+  for (const { key, before, after } of undo.tags) {
+    if (sameTags(records.get(key)?.tags || [], after) && records.has(key)) {
+      await setTweetTags(key, before)
+      restored.add(key)
+    } else kept.add(key)
+  }
+
+  const folderCounts = await getFolderCounts('bookmark')
+  // Children were created after their parents, so remove them first.
+  for (const name of [...undo.created_folders].reverse()) {
+    const folders = await getFoldersByScope('bookmark')
+    if (
+      folders.some((f) => f.name === name) &&
+      !folders.some((f) => f.parent_id === name) &&
+      !folderCounts[name]
+    ) {
+      await deleteFolder(name, 'bookmark')
+    }
+  }
+  const tagCounts = await getTagCounts()
+  for (const name of undo.created_tags) {
+    if (!tagCounts[name]) await deleteTag(name)
+  }
+
+  return { restored: restored.size, kept: kept.size }
 }

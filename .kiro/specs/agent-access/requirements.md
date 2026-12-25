@@ -79,10 +79,15 @@ without retyping them, but never without my say.
    extension data.
 2. Proposals SHALL be validated against the mirror (known tweets, folder moves
    only on bookmarks, name limits) and rejected with a list of problems.
-3. The extension SHALL show each change against current data (from → to,
-   tags +/−, reason; flag gone / already-applied items), apply only the ticked
-   ones, create only the folders and tags those need, then delete the proposal
-   and re-mirror.
+3. The extension SHALL summarize the changes against current data by target
+   folder (or tag edits) with counts, flagging moves out of another folder.
+   Groups SHALL be collapsed, expandable to single changes (reason, tags +/−)
+   and tickable as a whole; gone / already-applied items are listed apart.
+4. It SHALL apply only the ticked changes, create only the folders and tags
+   those need, then delete the proposal and re-mirror.
+5. The last apply SHALL be undoable as a whole until the page is reloaded.
+   Undo SHALL leave alone anything changed since, and remove created folders
+   and tags only when unused.
 
 ### 6. Periodic digest
 

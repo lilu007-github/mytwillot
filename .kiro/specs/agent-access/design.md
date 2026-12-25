@@ -30,6 +30,8 @@ IndexedDB (posts/folders/tags, owner-scoped)
   renamed); the options page plans it against IndexedDB with the shared pure
   `planProposal`, applies the ticked items, deletes the file, re-mirrors.
   Folders are created parent-first and only when a ticked change uses them.
+  Nobody can judge hundreds of rows one by one, so the review is a per-folder
+  summary and the safety net is a batch undo (kept in memory, not stored).
 - **Digest = deterministic report + tool-less Claude.** The report is useful
   alone and is the model's only input (`claude -p --tools "" --strict-mcp-config`),
   which keeps a scheduled run cheap and unable to act. Rising terms in the
